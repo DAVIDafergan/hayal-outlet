@@ -39,11 +39,11 @@ export const setSetting = (k, v) => { if (k in DEF) run('INSERT INTO settings VA
 // Secret for hashing personal numbers and codes. Kept outside the database rows it protects when APP_SECRET is set.
 export const SECRET = process.env.APP_SECRET || (() => { const f = path.join(DATA, '.secret'); if (!fs.existsSync(f)) fs.writeFileSync(f, crypto.randomBytes(32).toString('hex'), { mode: 0o600 }); return fs.readFileSync(f, 'utf8') })();
 export const mac = s => crypto.createHmac('sha256', SECRET).update(String(s)).digest('hex');
-export const COLORS = { black: ['שחור', 'Black', '#2a2d31'], white: ['לבן', 'White', '#f1f1ec'], olive: ['זית', 'Olive', '#626a45'], grey: ['אפור', 'Grey', '#a3a8a9'], navy: ['כחול כהה', 'Navy', '#2c3d5b'], sand: ['חול', 'Sand', '#cdbb97'], maroon: ['בורדו', 'Maroon', '#86283f'] };
+export const COLORS = { black: ['שחור', 'Black', '#2a2d31'], white: ['לבן', 'White', '#f1f1ec'], olive: ['זית', 'Olive', '#626a45'], grey: ['אפור', 'Grey', '#a3a8a9'], navy: ['כחול כהה', 'Navy', '#2c3d5b'], sand: ['חול', 'Sand', '#cdbb97'], maroon: ['בורדו', 'Maroon', '#86283f'], charcoal: ['אפור כהה', 'Charcoal', '#4a4c51'] };
 export const GARMENTS = ['boxer', 'tank', 'tee', 'thermal', 'hoodie', 'pants', 'pajama', 'shorts', 'socks', 'towel', 'boxer3', 'boxer6', 'boxersport', 'tank3', 'tanksport', 'tee3', 'teepocket', 'thermalpants', 'socks5', 'sockswarm'];
 // A pack is drawn as a pack.
 export const packed = (g, n) => n >= 5 && g === 'boxer' ? 'boxer6' : n >= 2 && ['boxer', 'tank', 'tee'].includes(g) ? g + '3' : n >= 2 && g === 'socks' ? 'socks5' : g;
-export const garmentImages = (g, colors) => { const cs = colors.filter(c => COLORS[c]); return (cs.length ? cs : ['olive']).map(c => ({ url: `/garments/${g}-${c}.webp`, color: c })) };
+export const garmentImages = (g, colors) => { const cs = colors.map(c => c === 'charcoal' ? 'grey' : c).filter(c => COLORS[c]); return (cs.length ? cs : ['olive']).map(c => ({ url: `/garments/${g}-${c}.webp`, color: c })) };
 
 if (!one('SELECT 1 x FROM categories')) tx(() => {
   const now = Date.now();
@@ -84,3 +84,5 @@ if (!one('SELECT 1 x FROM categories')) tx(() => {
 // Demo items get their own drawing. Runs on stores that were seeded before the variants existed; real products are untouched.
 const LOOK = { 'BOX-3': 'boxer3', 'BOX-SPT': 'boxersport', 'BOX-6': 'boxer6', 'TNK-3': 'tank3', 'TNK-DRY': 'tanksport', 'TEE-3': 'tee3', 'THM-PNT': 'thermalpants', 'TEE-1': 'teepocket', 'SOK-5': 'socks5', 'SOK-WRM': 'sockswarm' };
 for (const p of all('SELECT id,sku,garment,colors,images FROM products WHERE demo=1')) if (LOOK[p.sku] && p.garment !== LOOK[p.sku] && !p.images.includes('/uploads/')) run('UPDATE products SET garment=?,images=? WHERE id=?', LOOK[p.sku], JSON.stringify(garmentImages(LOOK[p.sku], J(p.colors, []))), p.id);
+
+run("UPDATE categories SET he='חולצות',en='T-shirts',garment='tee',gcolor='sand' WHERE slug='shirts' AND he='חולצות ותרמי'");
