@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS reviews(user_id INTEGER REFERENCES users(id) ON DELET
 CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY, kind TEXT, text TEXT, link TEXT, read INTEGER DEFAULT 0, at INTEGER);
 CREATE INDEX IF NOT EXISTS ix_o_user ON orders(user_id); CREATE INDEX IF NOT EXISTS ix_o_status ON orders(status); CREATE INDEX IF NOT EXISTS ix_oi ON order_items(order_id);
 `);
+for (const [c, d] of [['scope', "TEXT DEFAULT 'all'"], ['targets', "TEXT DEFAULT '[]'"], ['per_user', 'INTEGER DEFAULT 0'], ['first_only', 'INTEGER DEFAULT 0'], ['cap', 'INTEGER'], ['start', 'INTEGER']]) if (!db.prepare('PRAGMA table_info(coupons)').all().some(x => x.name === c)) db.exec(`ALTER TABLE coupons ADD COLUMN ${c} ${d}`);
 const cache = new Map();
 const st = s => { if (!cache.has(s)) cache.set(s, db.prepare(s)); return cache.get(s) };
 export const all = (s, ...a) => st(s).all(...a), one = (s, ...a) => st(s).get(...a), run = (s, ...a) => st(s).run(...a);
