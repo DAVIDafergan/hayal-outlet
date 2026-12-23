@@ -99,3 +99,10 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit;c
 @media(max-width:800px){.price b{font-size:19px}.info .price.big b,.price.big b{font-size:30px}.dogtag b{font-size:32px}.tag{font-size:13px}}
 .tag{inset-inline-start:auto;right:12px}[dir=ltr] .tag{right:auto;left:12px}
 @media(max-width:900px){.adm{grid-template-rows:auto 1fr}}@media(max-width:800px){.gal .big{aspect-ratio:5/4}.thumbs button{width:58px;height:70px}}
+
+/* two ways to buy on every product */
+.card{display:flex;flex-direction:column}.cta{display:grid;grid-template-columns:1fr 1.150fr;gap:8px;margin-top:auto;padding-top:10px}.cta>a{grid-column:1/-1}.cta .btn{min-height:44px;padding:0 8px;font-size:15px}.pick{padding-top:14px}.pickx{position:absolute;top:2px;inset-inline-end:2px;min-width:36px!important;width:36px;height:36px!important;border:0!important;display:grid;place-items:center;background:none!important;color:var(--ink)!important}
+.btn.line2{border:1.500px solid var(--red);color:var(--redd);background:#fff}.btn.line2:hover{background:#fdf5f7}.me aside{top:100px}
+@media(max-width:800px){.buy{gap:7px;flex-wrap:nowrap}.buy .qty button{width:30px}.buy .qty b{min-width:18px}.buy .btn{font-size:15px;min-width:0}.buy .icon.box{display:none}.buy .btn.line2{flex:.7}}
+.track i{z-index:1}.panel .field+.two{margin-top:16px}#main{min-height:72vh}
+@media(max-width:800px){.me aside nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin-inline:0;padding-inline:0;overflow:visible}.me nav a,.me nav button{display:grid;justify-items:center;align-content:center;gap:3px;font-size:12px;padding:6px 0;min-height:56px;width:100%;position:relative;white-space:normal;text-align:center;line-height:1.150}.me nav i{position:absolute;top:2px;inset-inline-end:8px}}

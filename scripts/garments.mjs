@@ -59,6 +59,19 @@ const G={
   {d:'M150 676 Q400 696 650 676 L650 700 Q400 720 150 700Z',fill:mix(c,'#ffffff',.35)},
   {d:'M150 716 Q400 736 650 716 L650 724 Q400 744 150 724Z',fill:mix(c,'#ffffff',.35)}],label:[590,740]})
 };
+// Variants, so that packs and technical items do not share one picture.
+const casc=(k,sc,pts)=>c=>({groups:pts.map(([x,y],i)=>({t:`translate(${x} ${y}) scale(${sc})`,g:G[k](i===pts.length-1?c:mix(c,i%2?'#000000':'#ffffff',.1))}))});
+G.boxer3=casc('boxer',.74,[[14,40],[102,205],[190,370]]);
+G.boxer6=casc('boxer',.5,[[0,-20],[340,-20],[0,265],[340,265],[0,550],[340,550]].map(([x,y])=>[x+30,y+40]));
+G.tank3=casc('tank',.66,[[-20,20],[135,130],[290,240]]);
+G.tee3=casc('tee',.62,[[0,20],[75,165],[150,310]]);
+G.boxersport=c=>{const g=G.boxer(c),p=mix(c,c==='#2a2d31'?'#ffffff':'#000000',.3);g.parts.splice(1,0,{d:'M178 322 L258 332 C240 470 226 610 214 744 Q160 741 124 716 C148 590 168 440 178 322Z',fill:p,seams:['M258 340 C240 470 226 610 214 736']},{d:'M622 322 L542 332 C560 470 574 610 586 744 Q640 741 676 716 C652 590 632 440 622 322Z',fill:p,seams:['M542 340 C560 470 574 610 586 736']});g.parts[3].fill=p;g.parts.push({d:'M171 276 Q400 300 629 276 L628 292 Q400 316 172 292Z',fill:'#e9ecdf'});delete g.label;return g};
+G.tanksport=c=>{const g=G.tank(c),p=mix(c,c==='#2a2d31'?'#ffffff':'#000000',.3);delete g.parts[1].ribAll;g.parts[1].mesh=1;g.parts.push({d:'M178 372 C212 352 226 338 236 316 C262 500 258 700 244 884 Q200 882 172 862 C182 700 186 500 178 372Z',fill:p},{d:'M622 372 C588 352 574 338 564 316 C538 500 542 700 556 884 Q600 882 628 862 C618 700 614 500 622 372Z',fill:p},{d:'M244 470 Q400 492 556 470 L557 490 Q400 512 243 490Z',fill:'#e9ecdf'});delete g.label;return g};
+G.thermalpants=c=>({parts:[{d:'M250 150 Q400 170 550 150 C572 340 566 560 560 800 L470 806 C452 660 430 520 404 400 Q400 392 396 400 C370 520 348 660 330 806 L240 800 C234 560 228 340 250 150Z',ribAll:1,folds:['M290 240 Q270 500 290 780','M510 240 Q530 500 510 780'],seams:['M400 168 L400 396','M400 168 C352 230 340 300 372 380','M400 168 C448 230 460 300 428 380']},{d:'M246 100 Q400 122 554 100 L556 158 Q400 180 244 158Z',fill:mix(c,'#000000',.22),rib:1},{d:'M240 796 L330 802 L326 884 L250 880Z',fill:mix(c,'#000000',.16),rib:1},{d:'M560 796 L470 802 L474 884 L550 880Z',fill:mix(c,'#000000',.16),rib:1}],label:[373,116]});
+const sock1=(c,st)=>{const g=G.socks(c).groups[0].g;return st?{...g,parts:[{...g.parts[0],ribAll:1},...[300,350,400].map(y=>({d:`M234 ${y} L400 ${y} L400 ${y+22} L234 ${y+22}Z`,fill:mix(c,'#ffffff',.55)})),g.parts[1]]}:g};
+G.sockswarm=c=>({groups:[{t:'translate(120 40) rotate(3 400 500) scale(.92)',g:sock1(c,1)},{t:'translate(-60 40) rotate(-3 400 500) scale(.92)',g:sock1(c,1)}]});
+G.socks5=c=>({groups:[320,235,150,65,-20].map((x,i)=>({t:`translate(${x} ${120+i*14}) scale(.74)`,g:sock1(i===4?c:mix(c,i%2?'#000000':'#ffffff',.1))}))});
+G.teepocket=c=>{const g=G.tee(c);g.parts.push({d:'M450 320 L560 320 L558 430 L505 452 L452 430Z',fill:mix(c,'#000000',.05),seams:['M452 340 L558 340','M458 344 L458 426 L505 445 L552 426 L552 344']});return g};
 let uid=0;
 function draw(g,c,check){
   if(g.groups) return g.groups.map(x=>`<g transform="${x.t}">${draw(x.g,c,x.check)}</g>`).join('');
@@ -66,7 +79,7 @@ function draw(g,c,check){
   return `<g filter="url(#drop)">`+g.parts.map(p=>{const id='c'+(uid++),f=p.fill||c;
    return `<clipPath id="${id}"><path d="${p.d}"/></clipPath><path d="${p.d}" fill="${f}"/><g clip-path="url(#${id})">
    ${check&&!p.rib?'<rect width="800" height="1000" fill="url(#check)"/>':''}
-   ${p.rib?'<rect width="800" height="1000" fill="url(#rib)"/>':''}${p.ribAll?'<rect width="800" height="1000" fill="url(#ribf)"/>':''}
+   ${p.rib?'<rect width="800" height="1000" fill="url(#rib)"/>':''}${p.mesh?'<rect width="800" height="1000" fill="url(#mesh)"/>':''}${p.ribAll?'<rect width="800" height="1000" fill="url(#ribf)"/>':''}
    <rect width="800" height="1000" fill="url(#side)"/>
    ${(p.folds||[]).map((d,i)=>`<path d="${d}" fill="none" stroke="#000" stroke-opacity="${dark?.34:.11}" stroke-width="${26+i%3*10}" filter="url(#b14)"/><path d="${d}" transform="translate(26 0)" fill="none" stroke="#fff" stroke-opacity="${dark?.07:.15}" stroke-width="${18+i%2*8}" filter="url(#b14)"/>`).join('')}
    <path d="${p.d}" fill="none" stroke="#000" stroke-opacity="${dark?.5:.24}" stroke-width="24" filter="url(#b8)"/>
@@ -80,7 +93,7 @@ const defs=`<defs>
 <filter id="b14" x="-60%" y="-30%" width="220%" height="160%"><feGaussianBlur stdDeviation="14"/></filter><filter id="b8"><feGaussianBlur stdDeviation="9"/></filter>
 <filter id="fab"><feTurbulence type="fractalNoise" baseFrequency=".9 .5" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  .9 0 0 0 -.25"/></filter>
 <filter id="terry"><feTurbulence type="turbulence" baseFrequency=".22" numOctaves="3" seed="2"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .3  0 0 0 0 .3  1.6 0 0 0 -.2"/></filter>
-<pattern id="rib" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="2.6" height="7" fill="#000" opacity=".17"/></pattern>
+<pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.900" fill="#000" opacity=".2"/><circle cx="9" cy="9" r="1.900" fill="#000" opacity=".2"/></pattern><pattern id="rib" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="2.6" height="7" fill="#000" opacity=".17"/></pattern>
 <pattern id="ribf" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="2.4" height="9" fill="#000" opacity=".085"/><rect x="4" width="2" height="9" fill="#fff" opacity=".1"/></pattern>
 <pattern id="check" width="64" height="64" patternUnits="userSpaceOnUse"><rect width="26" height="64" fill="#000" opacity=".16"/><rect width="64" height="26" fill="#000" opacity=".16"/><rect x="42" width="4" height="64" fill="#fff" opacity=".4"/><rect y="42" width="64" height="4" fill="#fff" opacity=".4"/></pattern>
 <linearGradient id="side" x1="0" x2="1" y1="0" y2=".25"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient></defs>`;

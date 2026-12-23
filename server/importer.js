@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs'; import sharp from 'sharp'; import crypto from 'crypto'; import fs from 'fs'; import path from 'path'; import dns from 'dns/promises'; import net from 'net'; import { unzipSync } from 'fflate';
-import { all, one, run, tx, J, COLORS, GARMENTS, garmentImages, UPLOADS } from './db.js';
+import { all, one, run, tx, J, COLORS, GARMENTS, garmentImages, packed, UPLOADS } from './db.js';
 export async function saveImage(buf) {
   const out = await sharp(buf, { limitInputPixels: 6e7 }).rotate().resize(1400, 1750, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
   const n = crypto.createHash('sha256').update(out).digest('hex').slice(0, 24) + '.webp'; fs.writeFileSync(path.join(UPLOADS, n), out); return '/uploads/' + n;
@@ -14,7 +14,7 @@ async function fetchImage(url, hop = 0) {
   const b = Buffer.from(await r.arrayBuffer()); if (b.length > 12e6) throw Error('התמונה גדולה מדי'); return b;
 }
 export const COLS = [['sku', 'מק״ט', 14, 1], ['he', 'שם מוצר', 30, 1], ['en', 'שם באנגלית', 26], ['category', 'קטגוריה', 16, 1], ['price', 'מחיר לחייל', 12, 1], ['list', 'מחיר רגיל', 12], ['colors', 'צבעים', 22], ['sizes', 'מידות', 22], ['stock', 'מלאי', 20, 1], ['pack', 'יחידות במארז', 12], ['desc_he', 'תיאור', 44], ['desc_en', 'תיאור באנגלית', 44], ['fabric_he', 'הרכב בד', 24], ['images', 'תמונות', 44], ['type', 'סוג פריט', 14]];
-const GH = { boxer: 'בוקסר', tank: 'גופייה', tee: 'טי שירט', thermal: 'שרוול ארוך', hoodie: 'קפוצ׳ון', pants: 'מכנס ארוך', pajama: 'סט פיג׳מה', shorts: 'מכנס קצר', socks: 'גרביים', towel: 'מגבת' };
+const GH = { boxer: 'בוקסר', tank: 'גופייה', tee: 'טי שירט', thermal: 'שרוול ארוך', hoodie: 'קפוצ׳ון', pants: 'מכנס ארוך', pajama: 'סט פיג׳מה', shorts: 'מכנס קצר', socks: 'גרביים', towel: 'מגבת', boxer3: 'שלישיית בוקסרים', boxer6: 'שישיית בוקסרים', boxersport: 'בוקסר ספורט', tank3: 'שלישיית גופיות', tanksport: 'גופיית ספורט', tee3: 'שלישיית טי שירט', teepocket: 'טי שירט עם כיס', thermalpants: 'מכנס תרמי', socks5: 'מארז גרביים', sockswarm: 'גרבי חורף' };
 export async function template() {
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('מוצרים', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
   ws.columns = COLS.map(c => ({ key: c[0], header: c[1] + (c[3] ? ' *' : ''), width: c[2] }));
@@ -53,7 +53,7 @@ export async function importProducts(xlsx, files, commit, sellerId = null) {
     if (!refs.length && !bufs.length && sku) for (const [n, b] of pool) if (n.startsWith(sku.toLowerCase()) && /^[-_ .(]/.test(n.slice(sku.length))) bufs.push(b);
     const garment = Object.entries(GH).find(([k, v]) => norm(v) === norm(g('type')) || k === g('type'))?.[0] || cat?.garment || 'tee'; if (!bufs.length && !urls.length) w.push('אין תמונה, יוצג ציור של הפריט');
     const ex = one('SELECT id FROM products WHERE sku=?', sku);
-    rows.push({ row: r, sku, he, price, list, category: cat?.he, colors: colors.map(c => COLORS[c]?.[0] || c).filter(c => c !== '-'), sizes: sizes.filter(s => s !== '-'), imgs: bufs.length + urls.length, update: !!ex, errors: e, warnings: w, _: { cat, colors, sizes, stock, bufs, urls, garment, ex, en: g('en'), dh: g('desc_he'), de: g('desc_en'), fh: g('fabric_he'), pack: Math.max(1, Math.floor(num(g('pack'))) || 1) } });
+    rows.push({ row: r, sku, he, price, list, category: cat?.he, colors: colors.map(c => COLORS[c]?.[0] || c).filter(c => c !== '-'), sizes: sizes.filter(s => s !== '-'), imgs: bufs.length + urls.length, update: !!ex, errors: e, warnings: w, _: { cat, colors, sizes, stock, bufs, urls, garment: packed(garment, Math.floor(num(g('pack'))) || 1), ex, en: g('en'), dh: g('desc_he'), de: g('desc_en'), fh: g('fabric_he'), pack: Math.max(1, Math.floor(num(g('pack'))) || 1) } });
   }
   if (!rows.length) throw Error('לא נמצאו מוצרים בקובץ. שורות הדוגמה לא נספרות.');
   let done = 0;

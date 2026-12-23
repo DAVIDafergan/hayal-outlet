@@ -40,7 +40,9 @@ export const setSetting = (k, v) => { if (k in DEF) run('INSERT INTO settings VA
 export const SECRET = process.env.APP_SECRET || (() => { const f = path.join(DATA, '.secret'); if (!fs.existsSync(f)) fs.writeFileSync(f, crypto.randomBytes(32).toString('hex'), { mode: 0o600 }); return fs.readFileSync(f, 'utf8') })();
 export const mac = s => crypto.createHmac('sha256', SECRET).update(String(s)).digest('hex');
 export const COLORS = { black: ['שחור', 'Black', '#2a2d31'], white: ['לבן', 'White', '#f1f1ec'], olive: ['זית', 'Olive', '#626a45'], grey: ['אפור', 'Grey', '#a3a8a9'], navy: ['כחול כהה', 'Navy', '#2c3d5b'], sand: ['חול', 'Sand', '#cdbb97'], maroon: ['בורדו', 'Maroon', '#86283f'] };
-export const GARMENTS = ['boxer', 'tank', 'tee', 'thermal', 'hoodie', 'pants', 'pajama', 'shorts', 'socks', 'towel'];
+export const GARMENTS = ['boxer', 'tank', 'tee', 'thermal', 'hoodie', 'pants', 'pajama', 'shorts', 'socks', 'towel', 'boxer3', 'boxer6', 'boxersport', 'tank3', 'tanksport', 'tee3', 'teepocket', 'thermalpants', 'socks5', 'sockswarm'];
+// A pack is drawn as a pack.
+export const packed = (g, n) => n >= 5 && g === 'boxer' ? 'boxer6' : n >= 2 && ['boxer', 'tank', 'tee'].includes(g) ? g + '3' : n >= 2 && g === 'socks' ? 'socks5' : g;
 export const garmentImages = (g, colors) => { const cs = colors.filter(c => COLORS[c]); return (cs.length ? cs : ['olive']).map(c => ({ url: `/garments/${g}-${c}.webp`, color: c })) };
 
 if (!one('SELECT 1 x FROM categories')) tx(() => {
@@ -79,3 +81,6 @@ if (!one('SELECT 1 x FROM categories')) tx(() => {
   [['צפון', 'North', [0, 3], ['חיפה – נקודת איסוף', 'Haifa pickup point', 'מחנה טירה', 'Tira camp', 'צפת – נקודת איסוף', 'Safed pickup point']], ['מרכז', 'Center', [0, 2, 4], ['הקריה, תל אביב', 'HaKirya, Tel Aviv', 'תל השומר (בקו״ם)', 'Tel HaShomer (Bakum)', 'צריפין', 'Tzrifin']], ['ירושלים והשפלה', 'Jerusalem and Shfela', [1, 4], ['ירושלים – נקודת איסוף', 'Jerusalem pickup point', 'חולדה', 'Hulda']], ['דרום', 'South', [1, 3], ['קריית ההדרכה (עיר הבה״דים)', 'Training City', 'צאלים', 'Tze’elim', 'באר שבע – נקודת איסוף', 'Beersheba pickup point']], ['ערבה ואילת', 'Arava and Eilat', [2], ['אילת – נקודת איסוף', 'Eilat pickup point', 'מצפה רמון – נקודת איסוף', 'Mitzpe Ramon pickup point']]]
     .forEach(([he, en, d, b]) => { const { lastInsertRowid: a } = run('INSERT INTO areas(he,en,days) VALUES(?,?,?)', he, en, JSON.stringify(d)); for (let i = 0; i < b.length; i += 2) run('INSERT INTO bases(area_id,he,en) VALUES(?,?,?)', a, b[i], b[i + 1]) });
 });
+// Demo items get their own drawing. Runs on stores that were seeded before the variants existed; real products are untouched.
+const LOOK = { 'BOX-3': 'boxer3', 'BOX-SPT': 'boxersport', 'BOX-6': 'boxer6', 'TNK-3': 'tank3', 'TNK-DRY': 'tanksport', 'TEE-3': 'tee3', 'THM-PNT': 'thermalpants', 'TEE-1': 'teepocket', 'SOK-5': 'socks5', 'SOK-WRM': 'sockswarm' };
+for (const p of all('SELECT id,sku,garment,colors,images FROM products WHERE demo=1')) if (LOOK[p.sku] && p.garment !== LOOK[p.sku] && !p.images.includes('/uploads/')) run('UPDATE products SET garment=?,images=? WHERE id=?', LOOK[p.sku], JSON.stringify(garmentImages(LOOK[p.sku], J(p.colors, []))), p.id);
