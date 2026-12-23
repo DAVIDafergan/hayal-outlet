@@ -137,3 +137,6 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit;c
 .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px}.shots img{width:100%;height:400px;object-fit:cover}.shots.more{padding-bottom:6px}.shots.more img{height:300px}
 @media(max-width:800px){.tale{padding-block:48px;margin-top:36px}.tale .wrap{grid-template-columns:minmax(0,1fr);gap:22px}.tale p{font-size:18px}.story header{padding-block:44px 40px}.story header p{font-size:20px;margin-top:20px}.story article{padding:36px 16px 56px}.story article p{font-size:18px;line-height:1.700}.story article h2{font-size:44px;margin-top:44px}.shots{grid-template-columns:1fr}.shots img,.shots.more img{height:260px}}
 @media(prefers-reduced-motion:reduce){.story h1 i{animation:none}}
+.btn.olive{background:var(--olive);color:#fff}.btn.olive:hover{background:#2a3116}.story article{padding-block:48px 72px}.story article p{font-size:22px}.story .say{margin:36px 0 38px!important}
+@media(max-width:800px){.story article{padding-block:30px 48px}.story article p{font-size:19px}}
+@media(max-width:800px){.heropic{height:200px}.dogtag{margin-top:14px}.herotext{padding-block:20px 24px}.herotext .acts{gap:10px}.herotext .btn.olive{flex-basis:100%}}
