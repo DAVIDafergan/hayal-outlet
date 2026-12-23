@@ -1,0 +1,12 @@
+import React, { lazy, Suspense, useEffect } from 'react'; import { createRoot } from 'react-dom/client';
+import '@fontsource/karantina/hebrew-700.css'; import '@fontsource/karantina/latin-700.css';
+import '@fontsource/ibm-plex-sans-hebrew/hebrew-400.css'; import '@fontsource/ibm-plex-sans-hebrew/latin-400.css'; import '@fontsource/ibm-plex-sans-hebrew/hebrew-600.css'; import '@fontsource/ibm-plex-sans-hebrew/latin-600.css';
+import './app.css'; import { Provider, useLoc, useApp } from './core.jsx'; import { Header, Tabs, Footer, Home, Shop, Kits, Product, CartDrawer } from './shop.jsx'; import { Join, Checkout, Order, Me, Sell, Info } from './account.jsx';
+const Admin = lazy(() => import('./admin.jsx')), Courier = lazy(() => import('./admin.jsx').then(m => ({ default: m.Courier })));
+function App() {
+  const { path } = useLoc(), p = path.split('/').filter(Boolean).map(decodeURIComponent), { L } = useApp(); useEffect(() => { if (p[0] !== 'p') document.title = L('חייל אאוטלט: בגדים והלבשה תחתונה במחיר של חייל', 'Hayal Outlet: clothing and underwear at soldier prices') }, [path]);
+  if (p[0] === 'admin') return <Suspense fallback={null}><Admin p={p.slice(1)} /></Suspense>; if (p[0] === 'courier') return <Suspense fallback={null}><Courier token={p[1]} /></Suspense>;
+  const V = !p[0] ? <Home /> : p[0] === 'shop' ? <Shop /> : p[0] === 'kits' ? <Kits /> : p[0] === 'p' ? <Product id={p[1]} /> : p[0] === 'join' ? <Join /> : p[0] === 'checkout' ? <Checkout /> : p[0] === 'order' ? <Order num={p[1]} /> : p[0] === 'me' ? <Me tab={p[1] || ''} /> : p[0] === 'sell' ? <Sell /> : <Info k={p[1]} />;
+  return <><a className="skip" href="#main">{L('דילוג לתוכן', 'Skip to content')}</a><Header /><div id="main">{V}</div><Footer /><Tabs /><CartDrawer /></>;
+}
+createRoot(document.getElementById('root')).render(<Provider><App /></Provider>);
