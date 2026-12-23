@@ -48,3 +48,11 @@ export function Provider({ children }) {
   return <Ctx.Provider value={v}>{S ? children : <div className="boot">{fail ? <><p>{fail}</p><Btn onClick={load}>{L('ניסיון נוסף', 'Try again')}</Btn></> : <img src="/icon.svg" width="72" alt="" />}</div>}
     <div className="toasts" aria-live="polite">{toast && <div key={toast.k} className={'toast ' + toast.kind}><span>{toast.text}</span>{toast.act && <A to={toast.act.to} onClick={() => setToast(null)}>{toast.act.t}</A>}</div>}</div></Ctx.Provider>;
 }
+
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function fly(img) {
+  const to = [...document.querySelectorAll('.cartbtn .dotwrap, .tabs button .dotwrap')].find(e => e.offsetParent !== null && e.getBoundingClientRect().width); if (!img || !to || calm()) return;
+  const a = img.getBoundingClientRect(), b = to.getBoundingClientRect(), c = img.cloneNode(); Object.assign(c.style, { position: 'fixed', left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px', zIndex: 80, pointerEvents: 'none', objectFit: 'contain' }); document.body.append(c);
+  const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height / 2 - a.top - a.height / 2, up = Math.min(0, y) - 60;
+  c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x * .45}px,${up * .6}px) scale(.55) rotate(-10deg)`, opacity: 1, offset: .45 }, { transform: `translate(${x}px,${y}px) scale(.08) rotate(12deg)`, opacity: .6 }], { duration: 750, easing: 'cubic-bezier(.45,.05,.4,1)' }).onfinish = () => { c.remove(); to.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }) };
+}
