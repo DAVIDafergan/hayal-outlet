@@ -34,7 +34,7 @@ export const all = (s, ...a) => st(s).all(...a), one = (s, ...a) => st(s).get(..
 let depth = 0;
 export function tx(fn) { if (depth) return fn(); depth++; db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r } catch (e) { db.exec('ROLLBACK'); throw e } finally { depth-- } }
 export const J = (s, d) => { try { return JSON.parse(s) ?? d } catch { return d } };
-const DEF = { free_from: 14900, ship_base: 1200, ship_home: 2500, pickup_on: false, pickup_he: '', pickup_en: '', pay_methods: ['courier'], phone: '', sellers_open: true, default_commission: 10 };
+const DEF = { free_from: 14900, ship_base: 1200, ship_home: 2500, pickup_on: false, pickup_he: '', pickup_en: '', pay_methods: ['courier'], phone: '', sellers_open: true, default_commission: 10, story_he: '', story_en: '', story_photos: [] };
 export const settings = () => ({ ...DEF, ...Object.fromEntries(all('SELECT k,v FROM settings').filter(r => r.k in DEF).map(r => [r.k, J(r.v)])) });
 export const setSetting = (k, v) => { if (k in DEF) run('INSERT INTO settings VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, JSON.stringify(v)) };
 // Secret for hashing personal numbers and codes. Kept outside the database rows it protects when APP_SECRET is set.
