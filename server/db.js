@@ -31,7 +31,7 @@ for (const [c, d] of [['scope', "TEXT DEFAULT 'all'"], ['targets', "TEXT DEFAULT
 db.exec(`CREATE TABLE IF NOT EXISTS units(id INTEGER PRIMARY KEY, name TEXT, contact TEXT DEFAULT '', phone TEXT DEFAULT '', code TEXT UNIQUE, goal INTEGER DEFAULT 0, gift TEXT DEFAULT '', gifts INTEGER DEFAULT 0, token TEXT UNIQUE, active INTEGER DEFAULT 1, created_at INTEGER);
 CREATE TABLE IF NOT EXISTS subs(endpoint TEXT PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, data TEXT);
 CREATE TABLE IF NOT EXISTS casts(id INTEGER PRIMARY KEY, he TEXT, en TEXT, link TEXT, kind TEXT, sent INTEGER, texts INTEGER DEFAULT 0, at INTEGER);`);
-for (const [t, c, d] of [['coupons', 'unit_id', 'INTEGER'], ['users', 'unit_id', 'INTEGER'], ['users', 'news_ok', 'INTEGER DEFAULT 0'], ['users', 'news_at', 'INTEGER'], ['orders', 'unit_id', 'INTEGER'], ['products', 'announced', 'INTEGER DEFAULT 0'], ['products', 'care', "TEXT DEFAULT '[]'"]]) if (!db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`);
+for (const [t, c, d] of [['coupons', 'unit_id', 'INTEGER'], ['users', 'unit_id', 'INTEGER'], ['users', 'news_ok', 'INTEGER DEFAULT 0'], ['users', 'news_at', 'INTEGER'], ['orders', 'unit_id', 'INTEGER'], ['alerts', 'en', 'TEXT'], ['products', 'announced', 'INTEGER DEFAULT 0'], ['products', 'care', "TEXT DEFAULT '[]'"]]) if (!db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`);
 db.exec('CREATE INDEX IF NOT EXISTS ix_o_unit ON orders(unit_id)');
 const cache = new Map();
 const st = s => { if (!cache.has(s)) cache.set(s, db.prepare(s)); return cache.get(s) };
