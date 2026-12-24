@@ -1,6 +1,6 @@
 import express from 'express'; import multer from 'multer'; import crypto from 'crypto'; import path from 'path'; import fs from 'fs';
 import { all, one, run, tx, J, mac, settings, setSetting, UPLOADS, COLORS, GARMENTS, garmentImages, packed } from './db.js';
-import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { reach, pushTo, unitOf, unitStats } from './reach.js';
+import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { reach, pushTo, unitOf, unitStats } from './reach.js'; import { paymeReady, startSale, checkSale } from './payme.js';
 const app = express(), PROD = process.env.NODE_ENV === 'production', DAY = 864e5; app.set('trust proxy', 1); app.disable('x-powered-by');
 const ADMIN = process.env.ADMIN_PASSWORD || (PROD ? null : 'admin');
 class Err extends Error { constructor(c, he, en) { super(he); this.c = c; this.en = en || he } }
@@ -30,13 +30,18 @@ setInterval(() => { for (const r of live) r.write(': hi\n\n') }, 25000).unref();
 const note = (uid, he, en, link) => run('INSERT INTO notifs(user_id,he,en,link,at) VALUES(?,?,?,?,?)', uid, he, en, link, Date.now());
 const notify = (uid, he, en, link) => { const u = uid && one('SELECT lang FROM users WHERE id=?', uid); if (!u) return; note(uid, he, en, link); pushTo(uid, u.lang === 'en' ? en : he, link).catch(e => console.error(e.message)) };
 
+/* ---------- payment methods ---------- */
+// Card payment appears by itself once PAYME_SELLER_KEY is set on Railway (Isracard 360 / PayMe).
+const payMethods = () => [...new Set([...settings().pay_methods, ...(paymeReady() ? ['card'] : [])])];
+const site = q => `${q.protocol}://${q.headers.host}`;
+
 /* ---------- catalogue ---------- */
 const prod = (p, admin) => { const st = all('SELECT color,size,qty FROM stock WHERE product_id=?', p.id).map(x => p.price || admin === true ? x : { ...x, qty: 0 }), r = one('SELECT COUNT(*) n,AVG(rating) a FROM reviews WHERE product_id=?', p.id); return { id: p.id, sku: p.sku, he: p.he, en: p.en || p.he, desc_he: p.desc_he, desc_en: p.desc_en || p.desc_he, fabric_he: p.fabric_he, fabric_en: p.fabric_en || p.fabric_he, care: J(p.care, []), category: p.category, garment: p.garment, price: p.price, soon: !p.price, list: p.list_price, colors: J(p.colors, []), sizes: J(p.sizes, []), images: J(p.images, []), pack: p.pack, featured: !!p.featured, sold: p.sold, at: p.created_at, stock: Object.fromEntries(st.map(x => [x.color + '|' + x.size, x.qty])), qty: st.reduce((a, x) => a + x.qty, 0), rating: r.n ? Math.round(r.a * 10) / 10 : null, reviews: r.n, seller: p.seller_id ? one('SELECT business FROM sellers WHERE id=?', p.seller_id)?.business : null, active: !!p.active, demo: !!p.demo, refresh_days: p.refresh_days, seller_id: p.seller_id } };
 const cat = () => all('SELECT * FROM products WHERE active=1 ORDER BY featured DESC,sold DESC,created_at DESC').map(p => prod(p));
 const kits = () => all('SELECT * FROM kits WHERE active=1').map(k => ({ ...k, items: J(k.items, []) })).filter(k => k.items.every(([s]) => one('SELECT 1 x FROM products WHERE sku=? AND active=1', s)));
 const nextRun = days => { const n = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })); for (let i = n.getHours() < 12 ? 1 : 2; i < 16; i++) { const d = new Date(n); d.setDate(d.getDate() + i); if (days.includes(d.getDay())) return Date.now() + i * DAY } return Date.now() + 7 * DAY };
 const areas = () => all('SELECT * FROM areas ORDER BY id').map(a => { const d = J(a.days, []); return { id: a.id, he: a.he, en: a.en, days: d, courier_id: a.courier_id, eta: nextRun(d) } });
-app.get('/api/store', w(() => { const s = settings(); return { products: cat(), categories: all('SELECT * FROM categories ORDER BY sort'), kits: kits(), areas: areas().map(({ courier_id, ...a }) => a), bases: all('SELECT id,area_id,he,en FROM bases WHERE active=1 ORDER BY area_id,id'), colors: COLORS, settings: s, test_sms: !smsReady() } }));
+app.get('/api/store', w(() => { const s = settings(); return { products: cat(), categories: all('SELECT * FROM categories ORDER BY sort'), kits: kits(), areas: areas().map(({ courier_id, ...a }) => a), bases: all('SELECT id,area_id,he,en FROM bases WHERE active=1 ORDER BY area_id,id'), colors: COLORS, settings: { ...s, pay_methods: payMethods() }, test_sms: !smsReady() } }));
 app.get('/api/products/:id/reviews', w(q => all('SELECT r.rating,r.text,r.at,u.name FROM reviews r JOIN users u ON u.id=r.user_id WHERE product_id=? ORDER BY at DESC LIMIT 50', q.params.id).map(r => ({ ...r, name: r.name.split(' ')[0] }))));
 
 /* ---------- pricing: the only place totals are computed ---------- */
@@ -93,7 +98,7 @@ app.post('/api/auth/soldier', auth, w(q => {
 app.post('/api/auth/logout', w((q, s) => { const c = cookies(q); if (c.ho) run('DELETE FROM sessions WHERE hash=?', mac(c.ho)); s.clearCookie('ho', { path: '/' }); return { ok: 1 } }));
 
 /* ---------- personal area ---------- */
-const PUB = 'id,num,status,method,base_id,address,notes,subtotal,discount,shipping,total,saved,pay,paid,eta,created_at,delivered_at,name';
+const PUB = 'id,num,status,method,base_id,address,notes,subtotal,discount,shipping,total,saved,pay,paid,pay_state,eta,created_at,delivered_at,name';
 const order = o => ({ ...o, address: J(o.address, {}), base: o.base_id ? one('SELECT he,en FROM bases WHERE id=?', o.base_id) : null, items: all('SELECT product_id,sku,he,en,color,size,qty,price,list_price,img FROM order_items WHERE order_id=?', o.id), events: all('SELECT status,at FROM order_events WHERE order_id=? ORDER BY id', o.id) });
 app.get('/api/me', w(q => ({ user: me(q.user) || null, admin: !!q.admin })));
 app.put('/api/me', auth, w(q => { const b = q.body, u = q.user; if ('name' in b) { const n = str(b.name, 60); if (n.length < 2) bad('חסר שם', 'Enter a name'); run('UPDATE users SET name=? WHERE id=?', n, u.id) } if (b.sizes) run('UPDATE users SET sizes=? WHERE id=?', JSON.stringify({ cloth: str(b.sizes.cloth, 10), socks: str(b.sizes.socks, 10) }), u.id); if ('base_id' in b) run('UPDATE users SET base_id=? WHERE id=?', one('SELECT id FROM bases WHERE id=?', +b.base_id || 0)?.id ?? null, u.id); if ('news' in b) run('UPDATE users SET news_ok=?,news_at=? WHERE id=?', b.news ? 1 : 0, Date.now(), u.id); if (b.leave_unit) run('UPDATE users SET unit_id=NULL WHERE id=?', u.id); if (b.address) run('UPDATE users SET address=? WHERE id=?', JSON.stringify({ city: str(b.address.city, 60), street: str(b.address.street, 100) }), u.id); if (Array.isArray(b.cart)) run('UPDATE users SET cart=? WHERE id=?', JSON.stringify(b.cart.slice(0, 60).map(i => ({ id: +i.id, color: str(i.color, 40), size: str(i.size, 20), qty: Math.min(50, Math.max(1, +i.qty | 0)) }))), u.id); return me(one('SELECT * FROM users WHERE id=?', u.id)) }));
@@ -114,7 +119,7 @@ app.post('/api/me/review', auth, w(q => { const id = +q.body.id, r = Math.round(
 /* ---------- orders ---------- */
 const addEvent = (id, st, note = '') => run('INSERT INTO order_events(order_id,status,note,at) VALUES(?,?,?,?)', id, st, note, Date.now());
 app.post('/api/orders', auth, w(q => {
-  const u = q.user, b = q.body, s = settings(); verified(u); limit('or' + u.id, 12, 36e5); if (!['base', 'home', 'pickup'].includes(b.method) || (b.method === 'pickup' && !s.pickup_on)) bad('צריך לבחור איך לקבל את ההזמנה', 'Choose a delivery method'); if (!s.pay_methods.includes(b.pay)) bad('צריך לבחור איך לשלם', 'Choose a payment method');
+  const u = q.user, b = q.body, s = settings(); verified(u); limit('or' + u.id, 12, 36e5); if (!['base', 'home', 'pickup'].includes(b.method) || (b.method === 'pickup' && !s.pickup_on)) bad('צריך לבחור איך לקבל את ההזמנה', 'Choose a delivery method'); if (!payMethods().includes(b.pay)) bad('צריך לבחור איך לשלם', 'Choose a payment method');
   let base = null, addr = {}; if (b.method === 'base') { base = one('SELECT * FROM bases WHERE id=? AND active=1', +b.base_id || 0); if (!base) bad('צריך לבחור בסיס או נקודת איסוף', 'Choose a base or pickup point') } if (b.method === 'home') { addr = { city: str(b.address?.city, 60), street: str(b.address?.street, 100) }; if (!addr.city || !addr.street) bad('חסרה כתובת מלאה', 'Enter a full address') }
   const area = base && one('SELECT * FROM areas WHERE id=?', base.area_id), eta = b.method === 'base' ? nextRun(J(area.days, [])) : Date.now() + 4 * DAY;
   const r = tx(() => {
@@ -126,9 +131,12 @@ app.post('/api/orders', auth, w(q => {
     if (Q.code) run('UPDATE coupons SET uses=uses+1 WHERE code=?', Q.code); addEvent(id, 'new'); run("UPDATE users SET cart='[]',base_id=COALESCE(?,base_id) WHERE id=?", base?.id ?? null, u.id); if (b.method === 'home') run('UPDATE users SET address=? WHERE id=?', JSON.stringify(addr), u.id); return { id, num, total: Q.total, lines: Q.lines };
   });
   const open = base && one("SELECT COUNT(*) n FROM orders WHERE base_id=? AND status IN('new','packing','ready')", base.id).n;
-  push('order', () => T(`הזמנה ${r.num} · ₪${(r.total / 100).toFixed(r.total % 100 ? 2 : 0)} · `, `Order ${r.num} · ₪${(r.total / 100).toFixed(r.total % 100 ? 2 : 0)} · `) + (base ? T(`${base.he} (${open === 1 ? 'משלוח אחד מחכה' : open + ' משלוחים מחכים'} שם)`, `${base.en || base.he} (${open === 1 ? '1 delivery' : open + ' deliveries'} waiting there)`) : b.method === 'home' ? T(`משלוח ל${addr.city}`, `delivery to ${addr.city}`) : T('איסוף עצמי', 'self pickup')), '/admin/orders/' + r.num);
-  for (const l of r.lines) { const n = one('SELECT qty FROM stock WHERE product_id=? AND color=? AND size=?', l.id, l.color, l.size).qty; if (n <= 3) push('stock', () => T(`${l.he} ${COLORS[l.color]?.[0] || ''} ${l.size === '-' ? '' : l.size}: `, [l.en || l.he, COLORS[l.color]?.[1], l.size !== '-' && l.size].filter(Boolean).join(' ')) + (n ? T(`נשארו ${n}`, `: ${n} left`) : T('אזל', ': sold out')), '/admin/products') }
-  notify(u.id, `ההזמנה ${r.num} התקבלה`, `Order ${r.num} received`, '/order/' + r.num); return { num: r.num };
+  push('order', () => `${T('הזמנה', 'Order')} ${r.num} · ₪${(r.total / 100).toFixed(r.total % 100 ? 2 : 0)}${b.pay === 'card' ? T(' · ממתינה לתשלום באשראי', ' · waiting for card payment') : ''} · ` + (base ? T(`${base.he} (${open === 1 ? 'משלוח אחד מחכה' : open + ' משלוחים מחכים'} שם)`, `${base.en || base.he} (${open === 1 ? '1 delivery' : open + ' deliveries'} waiting there)`) : b.method === 'home' ? T(`משלוח ל${addr.city}`, `delivery to ${addr.city}`) : T('איסוף עצמי', 'self pickup')), '/admin/orders/' + r.num);
+  for (const l of r.lines) { const n = one('SELECT qty FROM stock WHERE product_id=? AND color=? AND size=?', l.id, l.color, l.size).qty; if (n <= 3) push('stock', () => [T(l.he, l.en || l.he), COLORS[l.color]?.[T(0, 1)], l.size !== '-' && l.size].filter(Boolean).join(' ') + ': ' + (n ? T(`נשארו ${n}`, `${n} left`) : T('אזל', 'sold out')), '/admin/products') }
+  notify(u.id, `ההזמנה ${r.num} התקבלה`, `Order ${r.num} received`, '/order/' + r.num);
+  if (b.pay !== 'card') return { num: r.num };
+  // Card: open a PayMe page for this order. If PayMe does not answer, the order page offers to try again or to pay on delivery.
+  return openSale(r.num, q).then(url => ({ num: r.num, pay_url: url }), e => { console.error('payme start', r.num, e.message); return { num: r.num, pay_error: 1 } });
 }));
 app.get('/api/orders/:num', auth, w(q => { const o = one(`SELECT ${PUB} FROM orders WHERE num=? AND user_id=?`, q.params.num, q.user.id); if (!o) throw new Err(404, 'ההזמנה לא נמצאה', 'Order not found'); return order(o) }));
 const SAY = { packing: ['אורזים את ההזמנה', 'We are packing order'], ready: ['מוכנה ליציאה: הזמנה', 'Ready to ship: order'], out: ['בדרך אליך: הזמנה', 'On its way: order'], delivered: ['נמסרה: הזמנה', 'Delivered: order'], cancelled: ['בוטלה: הזמנה', 'Cancelled: order'] };
@@ -136,11 +144,43 @@ function setStatus(o, st, note) {
   if (!(st === 'new' || SAY[st])) bad('סטטוס לא מוכר', 'Unknown status'); if (o.status === st) return; if (['cancelled', 'delivered'].includes(o.status) && !(o.status === 'delivered' && st === 'out')) bad(`ההזמנה ${o.num} כבר סגורה`, `Order ${o.num} is already closed`);
   const un = st === 'delivered' && o.unit_id && one('SELECT * FROM units WHERE id=?', o.unit_id), before = un ? unitStats(un).reached : 0;
   tx(() => { run('UPDATE orders SET status=?,delivered_at=?,paid=CASE WHEN ?=1 THEN 1 ELSE paid END WHERE id=?', st, st === 'delivered' ? Date.now() : null, st === 'delivered' && o.pay === 'courier' ? 1 : 0, o.id); addEvent(o.id, st, note); if (st === 'cancelled') for (const i of all('SELECT * FROM order_items WHERE order_id=?', o.id)) { run('UPDATE stock SET qty=qty+? WHERE product_id=? AND color=? AND size=?', i.qty, i.product_id, i.color, i.size); run('UPDATE products SET sold=MAX(0,sold-?) WHERE id=?', i.qty, i.product_id); restock(i.product_id) } if (st === 'cancelled' && o.coupon) run('UPDATE coupons SET uses=MAX(0,uses-1) WHERE code=?', o.coupon) });
+  if (st === 'cancelled' && o.pay === 'card' && o.paid) push('cancel', () => T(`הזמנה ${o.num} בוטלה אחרי ששולמה באשראי: צריך לזכות את הלקוח בממשק ישראכרט 360`, `Order ${o.num} was cancelled after a card payment: refund the customer in Isracard 360`), '/admin/orders/' + o.num);
   if (un && unitStats(un).reached > before) push('gift', () => T(`${un.name} הגיעו ליעד. מגיעה להם מתנה${un.gift ? ': ' + un.gift : ''}`, `${un.name} reached the goal and earned a gift${un.gift ? ': ' + un.gift : ''}`), '/admin/units');
   if (SAY[st]) { notify(o.user_id, `${SAY[st][0]} ${o.num}`, `${SAY[st][1]} ${o.num}`, '/order/' + o.num); if (st === 'out') sms(o.phone, `חייל אאוטלט: הזמנה ${o.num} בדרך אליך`).catch(e => console.error(e.message)) }
 }
 const restock = pid => { const p = one('SELECT * FROM products WHERE id=?', pid); if (!p?.price || !p.active) return; for (const x of all('SELECT w.* FROM waits w JOIN stock s ON s.product_id=w.product_id AND s.color=w.color AND s.size=w.size WHERE w.product_id=? AND s.qty>0', pid)) { notify(x.user_id, `${p.he} זמין עכשיו במידה ${x.size}`, `${p.en || p.he} is available in size ${x.size}`, '/p/' + pid); run('DELETE FROM waits WHERE user_id=? AND product_id=? AND color=? AND size=?', x.user_id, pid, x.color, x.size) } };
-app.post('/api/orders/:num/cancel', auth, w(q => { const o = one('SELECT * FROM orders WHERE num=? AND user_id=?', q.params.num, q.user.id); if (!o) throw new Err(404, 'ההזמנה לא נמצאה', 'Order not found'); if (o.status !== 'new') bad('ההזמנה כבר בטיפול ואי אפשר לבטל מכאן. אפשר לפנות אלינו.', 'This order is already being handled. Contact us to cancel.'); setStatus(o, 'cancelled', 'לקוח'); push('cancel', () => T(`הזמנה ${o.num} בוטלה על ידי הלקוח`, `Order ${o.num} was cancelled by the customer`), '/admin/orders/' + o.num); return { ok: 1 } }));
+app.post('/api/orders/:num/cancel', auth, w(q => { const o = one('SELECT * FROM orders WHERE num=? AND user_id=?', q.params.num, q.user.id); if (!o) throw new Err(404, 'ההזמנה לא נמצאה', 'Order not found'); if (o.status !== 'new') bad('ההזמנה כבר בטיפול ואי אפשר לבטל מכאן. אפשר לפנות אלינו.', 'This order is already being handled. Contact us to cancel.'); if (o.pay === 'card' && o.paid) bad('ההזמנה שולמה באשראי. לביטול וזיכוי צריך לפנות אלינו.', 'This order was paid by card. Contact us to cancel and get a refund.'); setStatus(o, 'cancelled', 'לקוח'); push('cancel', () => T(`הזמנה ${o.num} בוטלה על ידי הלקוח`, `Order ${o.num} was cancelled by the customer`), '/admin/orders/' + o.num); return { ok: 1 } }));
+
+/* ---------- card payment (PayMe) ---------- */
+async function openSale(num, q) {
+  const o = one('SELECT * FROM orders WHERE num=?', num), u = one('SELECT name,phone,lang FROM users WHERE id=?', o.user_id) || {};
+  const x = await startSale({ order: o, site: site(q), lang: u.lang, buyer: { name: o.name, phone: o.phone } });
+  run("UPDATE orders SET pay_ref=?,pay_state='pending' WHERE id=?", x.id, o.id); return x.url;
+}
+// Ask PayMe about the order's sale. Marks it paid only on PayMe's own answer (completed, this order number, full amount).
+async function settle(num) {
+  const o = one('SELECT * FROM orders WHERE num=?', num); if (!o || o.pay !== 'card' || o.paid || !o.pay_ref) return o;
+  let r; try { r = await checkSale({ order: o }) } catch (e) { console.error('payme check', num, e.message); return o }
+  if (r.state === 'paid') {
+    if (run("UPDATE orders SET paid=1,pay_state='paid' WHERE id=? AND paid=0", o.id).changes) { addEvent(o.id, o.status, 'שולם באשראי (PayMe)'); push('paid', () => `${T(`הזמנה ${o.num} שולמה באשראי`, `Order ${o.num} was paid by card`)} · ₪${(o.total / 100).toFixed(o.total % 100 ? 2 : 0)}`, '/admin/orders/' + o.num); notify(o.user_id, `התשלום על הזמנה ${o.num} התקבל`, `Payment for order ${o.num} received`, '/order/' + o.num) }
+  } else if (r.state === 'failed') run("UPDATE orders SET pay_state='failed' WHERE id=? AND paid=0", o.id);
+  return one('SELECT * FROM orders WHERE id=?', o.id);
+}
+// From the order page: pay by card (a new PayMe page) or switch to paying on delivery.
+app.post('/api/orders/:num/pay', auth, w(async q => {
+  const o = one('SELECT * FROM orders WHERE num=? AND user_id=?', q.params.num, q.user.id); if (!o) throw new Err(404, 'ההזמנה לא נמצאה', 'Order not found');
+  if (o.paid || o.status !== 'new') bad('אין מה לשלם בהזמנה הזאת', 'Nothing to pay on this order'); limit('py' + q.user.id, 10, 36e5);
+  if (q.body.method === 'courier') { if (!payMethods().includes('courier')) bad('תשלום במסירה לא זמין כרגע', 'Pay on delivery is not available'); run("UPDATE orders SET pay='courier',pay_state='' WHERE id=?", o.id); addEvent(o.id, 'new', 'הלקוח עבר לתשלום במסירה'); push('order', () => T(`הזמנה ${o.num} עברה לתשלום במסירה`, `Order ${o.num} switched to payment on delivery`), '/admin/orders/' + o.num); return { ok: 1 } }
+  if (!paymeReady()) bad('תשלום באשראי לא זמין כרגע', 'Card payment is not available right now');
+  const s = await settle(o.num); if (s.paid) return { ok: 1, paid: 1 };
+  run("UPDATE orders SET pay='card' WHERE id=?", o.id);
+  try { return { pay_url: await openSale(o.num, q) } } catch (e) { console.error('payme start', o.num, e.message); throw new Err(502, 'לא הצלחנו לפתוח את דף התשלום. כדאי לנסות שוב בעוד רגע.', 'Could not open the payment page. Try again in a moment.') }
+}));
+// PayMe sends the customer back here, and notifies us here. Both only trigger a check with PayMe.
+app.get('/pay/return/:num', async (q, s) => { const num = String(q.params.num).slice(0, 12); let o = null; try { o = await settle(num) } catch { } s.redirect('/order/' + encodeURIComponent(num) + (o?.paid ? '?paid=1' : '?pay=back')) });
+app.post('/pay/payme/callback', express.urlencoded({ extended: false, limit: '50kb' }), async (q, s) => { const num = String(q.body?.transaction_id || '').slice(0, 12); if (/^HO\d{6}$/.test(num)) { try { await settle(num) } catch (e) { console.error('payme callback', e.message) } } s.status(200).send('OK') });
+// Card orders left unpaid: checked with PayMe once more, then cancelled after 45 minutes so the items return to stock.
+setInterval(async () => { for (const o of all("SELECT * FROM orders WHERE pay='card' AND paid=0 AND status='new' AND created_at<?", Date.now() - 45 * 6e4)) { try { const x = await settle(o.num); if (x && !x.paid) { setStatus(x, 'cancelled', 'התשלום באשראי לא הושלם'); push('cancel', () => T(`הזמנה ${o.num} בוטלה: התשלום באשראי לא הושלם`, `Order ${o.num} was cancelled: card payment was not completed`), '/admin/orders/' + o.num) } } catch (e) { console.error('card sweep', o.num, e.message) } } }, 5 * 6e4).unref();
 
 /* ---------- sellers ---------- */
 app.post('/api/sell', w(q => { limit('sl' + q.ip, 5, 36e5); const b = q.body, s = settings(); if (!s.sellers_open) bad('ההרשמה למוכרים סגורה כרגע', 'Seller sign-up is closed'); const biz = str(b.business, 80), c = str(b.contact, 60), p = phoneOf(b.phone); if (!biz || !c) bad('חסר שם עסק או איש קשר', 'Enter business and contact names'); run('INSERT INTO sellers(business,contact,phone,about,commission,created_at) VALUES(?,?,?,?,?,?)', biz, c, p, str(b.about, 800), s.default_commission, Date.now()); push('seller', () => T(`בקשת מוכר חדשה: ${biz}`, `New seller request: ${biz}`), '/admin/sellers'); return { ok: 1 } }));

@@ -11,7 +11,7 @@ export const STORY = {
 
 אז החלטנו להביא המון סחורה, ולמכור אותה לחיילים במחירי רצפה. בלי לחכות לתרומה הבאה: בוחרים מידה, וזה בדרך לבסיס.
 
-אתם שומרים על כולנו. תנו לנו לדאוג לבוקסרים.` },
+אתם שומרים עלינו. אנחנו כאן כדי לדאוג לכם, גם בדברים הקטנים שעושים את היום.` },
   en: {
     title: 'It started with a grill', lead: 'Before there was a shop, there were coals, a pair of tongs and one more base to reach.',
     home: 'For three years we, the people of the Beyachad Menatzchim organization, have been going round hundreds of IDF bases with barbecue nights, gear, clothing and huge donations. Now we have decided to bring soldiers a lot of stock and sell it at rock-bottom prices.',
@@ -23,5 +23,5 @@ By the coals, for one hour, nobody talks about the next task. People sit, eat an
 
 So we decided to bring in a lot of stock and sell it to soldiers at rock-bottom prices. No waiting for the next donation: pick a size, and it is on its way to base.
 
-You look after all of us. Let us look after the boxers.` } };
+You look after us. We are here to look after you, down to the small things that make the day.` } };
 export const blocks = t => t.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => b.startsWith('## ') ? ['h', b.slice(3)] : b.startsWith('> ') ? ['q', b.slice(2)] : ['p', b]);
