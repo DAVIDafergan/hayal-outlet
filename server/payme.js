@@ -1,9 +1,11 @@
 // Card payment through PayMe (the online clearing of Isracard 360 / "Isracard powered by PayMe").
-// The seller key (starts with MPL) lives only in the PAYME_SELLER_KEY variable on Railway; PAYME_SANDBOX=true uses PayMe's test system.
+// The seller key (starts with MPL) comes from the PAYME_SELLER_KEY variable on Railway, or is typed in the admin and stored encrypted. Test mode uses PayMe's sandbox.
 // The customer pays on PayMe's own page. An order counts as paid only after we ask PayMe (get-sales) with our key:
 // the callback and the return address are only reasons to ask, never proof.
-const KEY = () => String(process.env.PAYME_SELLER_KEY || '').trim();
-const BASE = () => (String(process.env.PAYME_SANDBOX || '') === 'true' ? 'https://sandbox.payme.io/api' : 'https://live.payme.io/api');
+import { secret } from './secrets.js';
+const KEY = () => String(process.env.PAYME_SELLER_KEY || secret('payme_key')).trim();
+export const paymeTest = () => (process.env.PAYME_SELLER_KEY ? String(process.env.PAYME_SANDBOX || '') : secret('payme_test')) === 'true';
+const BASE = () => process.env.PAYME_URL || (paymeTest() ? 'https://sandbox.payme.io/api' : 'https://live.payme.io/api');
 export const paymeReady = () => /^MPL[\w-]{6,}$/.test(KEY());
 
 async function call(path, body) {
@@ -24,9 +26,9 @@ export async function startSale({ order, site, lang, buyer }) {
 }
 
 // What PayMe says about this order's sale: 'paid' only when the sale is completed, for this order number and the full amount.
-export async function checkSale({ order }) {
-  if (!order.pay_ref) return { state: 'pending' };
-  const j = await call('/get-sales', { sale_payme_id: order.pay_ref });
+export async function checkSale({ order, ref = order.pay_ref }) {
+  if (!ref) return { state: 'pending' };
+  const j = await call('/get-sales', { sale_payme_id: ref });
   const x = (j.items || [])[0]; if (!x) return { state: 'pending' };
   if (String(x.transaction_id || '') !== order.num) return { state: 'pending', note: 'transaction id does not match' };
   const st = String(x.sale_status || '').toLowerCase();

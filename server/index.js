@@ -1,6 +1,6 @@
 import express from 'express'; import multer from 'multer'; import crypto from 'crypto'; import path from 'path'; import fs from 'fs';
 import { all, one, run, tx, J, mac, settings, setSetting, UPLOADS, COLORS, GARMENTS, garmentImages, packed, logMove, setStock, syncStock } from './db.js';
-import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { stock } from './stock.js'; import { reach, pushTo, unitOf, unitStats } from './reach.js'; import { paymeReady, startSale, checkSale } from './payme.js';
+import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { stock } from './stock.js'; import { reach, SITE, pushTo, unitOf, unitStats } from './reach.js'; import { paymeReady, paymeTest, startSale, checkSale } from './payme.js'; import { setSecret } from './secrets.js'; import { mail, mailOrder, connectMail } from './mail.js';
 const app = express(), PROD = process.env.NODE_ENV === 'production', DAY = 864e5; app.set('trust proxy', 1); app.disable('x-powered-by');
 const ADMIN = process.env.ADMIN_PASSWORD || (PROD ? null : 'admin');
 class Err extends Error { constructor(c, he, en) { super(he); this.c = c; this.en = en || he } }
@@ -32,7 +32,7 @@ const notify = (uid, he, en, link) => { const u = uid && one('SELECT lang FROM u
 
 /* ---------- payment methods ---------- */
 // Card payment appears by itself once PAYME_SELLER_KEY is set on Railway (Isracard 360 / PayMe).
-const payMethods = () => [...new Set([...settings().pay_methods, ...(paymeReady() ? ['card'] : [])])];
+const payMethods = () => paymeReady() ? ['card', ...settings().pay_methods.filter(x => x !== 'card')] : ['courier'];
 const site = q => `${q.protocol}://${q.headers.host}`;
 
 /* ---------- catalogue ---------- */
@@ -134,6 +134,7 @@ app.post('/api/orders', auth, w(q => {
   push('order', () => `${T('הזמנה', 'Order')} ${r.num} · ₪${(r.total / 100).toFixed(r.total % 100 ? 2 : 0)}${b.pay === 'card' ? T(' · ממתינה לתשלום באשראי', ' · waiting for card payment') : ''} · ` + (base ? T(`${base.he} (${open === 1 ? 'משלוח אחד מחכה' : open + ' משלוחים מחכים'} שם)`, `${base.en || base.he} (${open === 1 ? '1 delivery' : open + ' deliveries'} waiting there)`) : b.method === 'home' ? T(`משלוח ל${addr.city}`, `delivery to ${addr.city}`) : T('איסוף עצמי', 'self pickup')), '/admin/orders/' + r.num);
   for (const l of r.lines) { const n = one('SELECT qty FROM stock WHERE product_id=? AND color=? AND size=?', l.id, l.color, l.size).qty, low = one('SELECT low_at FROM products WHERE id=?', l.id).low_at ?? 3; if (n <= low && (!n || n + l.qty > low)) push('stock', () => [T(l.he, l.en || l.he), COLORS[l.color]?.[T(0, 1)], l.size !== '-' && l.size].filter(Boolean).join(' ') + ': ' + (n ? T(`נשארו ${n}`, `${n} left`) : T('אזל', 'sold out')), '/admin/products') }
   notify(u.id, `ההזמנה ${r.num} התקבלה`, `Order ${r.num} received`, '/order/' + r.num);
+  mailOrder(r.num, 'new');
   if (b.pay !== 'card') return { num: r.num };
   // Card: open a PayMe page for this order. If PayMe does not answer, the order page offers to try again or to pay on delivery.
   return openSale(r.num, q).then(url => ({ num: r.num, pay_url: url }), e => { console.error('payme start', r.num, e.message); return { num: r.num, pay_error: 1 } });
@@ -145,6 +146,7 @@ function setStatus(o, st, note) {
   const un = st === 'delivered' && o.unit_id && one('SELECT * FROM units WHERE id=?', o.unit_id), before = un ? unitStats(un).reached : 0;
   tx(() => { run('UPDATE orders SET status=?,delivered_at=?,paid=CASE WHEN ?=1 THEN 1 ELSE paid END WHERE id=?', st, st === 'delivered' ? Date.now() : null, st === 'delivered' && o.pay === 'courier' ? 1 : 0, o.id); addEvent(o.id, st, note); if (st === 'cancelled') for (const i of all('SELECT * FROM order_items WHERE order_id=?', o.id)) { const v = one('SELECT qty FROM stock WHERE product_id=? AND color=? AND size=?', i.product_id, i.color, i.size); if (v) setStock(i.product_id, i.color, i.size, v.qty + i.qty, 'cancel', o.num); run('UPDATE products SET sold=MAX(0,sold-?) WHERE id=?', i.qty, i.product_id); restock(i.product_id) } if (st === 'cancelled' && o.coupon) run('UPDATE coupons SET uses=MAX(0,uses-1) WHERE code=?', o.coupon) });
   if (st === 'cancelled' && o.pay === 'card' && o.paid) push('cancel', () => T(`הזמנה ${o.num} בוטלה אחרי ששולמה באשראי: צריך לזכות את הלקוח בממשק ישראכרט 360`, `Order ${o.num} was cancelled after a card payment: refund the customer in Isracard 360`), '/admin/orders/' + o.num);
+  if (st === 'cancelled') mailOrder(o.num, 'cancel');
   if (un && unitStats(un).reached > before) push('gift', () => T(`${un.name} הגיעו ליעד. מגיעה להם מתנה${un.gift ? ': ' + un.gift : ''}`, `${un.name} reached the goal and earned a gift${un.gift ? ': ' + un.gift : ''}`), '/admin/units');
   if (SAY[st]) { notify(o.user_id, `${SAY[st][0]} ${o.num}`, `${SAY[st][1]} ${o.num}`, '/order/' + o.num); if (st === 'out') sms(o.phone, `חייל אאוטלט: הזמנה ${o.num} בדרך אליך`).catch(e => console.error(e.message)) }
 }
@@ -157,20 +159,24 @@ async function openSale(num, q) {
   const x = await startSale({ order: o, site: site(q), lang: u.lang, buyer: { name: o.name, phone: o.phone } });
   run("UPDATE orders SET pay_ref=?,pay_state='pending' WHERE id=?", x.id, o.id); return x.url;
 }
-// Ask PayMe about the order's sale. Marks it paid only on PayMe's own answer (completed, this order number, full amount).
-async function settle(num) {
-  const o = one('SELECT * FROM orders WHERE num=?', num); if (!o || o.pay !== 'card' || o.paid || !o.pay_ref) return o;
-  let r; try { r = await checkSale({ order: o }) } catch (e) { console.error('payme check', num, e.message); return o }
-  if (r.state === 'paid') {
-    if (run("UPDATE orders SET paid=1,pay_state='paid' WHERE id=? AND paid=0", o.id).changes) { addEvent(o.id, o.status, 'שולם באשראי (PayMe)'); push('paid', () => `${T(`הזמנה ${o.num} שולמה באשראי`, `Order ${o.num} was paid by card`)} · ₪${(o.total / 100).toFixed(o.total % 100 ? 2 : 0)}`, '/admin/orders/' + o.num); notify(o.user_id, `התשלום על הזמנה ${o.num} התקבל`, `Payment for order ${o.num} received`, '/order/' + o.num) }
-  } else if (r.state === 'failed') run("UPDATE orders SET pay_state='failed' WHERE id=? AND paid=0", o.id);
+// Ask PayMe about the order's sales. Marks it paid only on PayMe's own answer (completed, this order number, full amount).
+// ref is a sale id from PayMe's notice: a customer may pay on an older page, after switching method or after the order was cancelled.
+async function settle(num, ref) {
+  const o = one('SELECT * FROM orders WHERE num=?', num), refs = o ? [...new Set([o.pay_ref, ref].filter(Boolean))] : []; if (!o || !refs.length) return o;
+  if (o.paid) { if (ref && ref !== o.pay_ref && o.pay === 'card') try { if ((await checkSale({ order: o, ref })).state === 'paid' && !one("SELECT 1 x FROM alerts WHERE kind='double' AND link=?", '/admin/orders/' + num)) push('double', () => T(`הזמנה ${num} שולמה פעמיים באשראי: צריך לזכות תשלום אחד בישראכרט 360`, `Order ${num} was paid twice by card: refund one payment in Isracard 360`), '/admin/orders/' + num) } catch (e) { console.error('payme check', num, e.message) } return o }
+  for (const x of refs) {
+    let r; try { r = await checkSale({ order: o, ref: x }) } catch (e) { console.error('payme check', num, e.message); continue }
+    if (r.state === 'paid') {
+      if (run("UPDATE orders SET paid=1,pay='card',pay_ref=?,pay_state='paid' WHERE id=? AND paid=0", x, o.id).changes) { const now = one('SELECT status FROM orders WHERE id=?', o.id).status, dead = now === 'cancelled'; addEvent(o.id, now, 'שולם באשראי (PayMe)'); push('paid', () => dead ? T(`הזמנה ${o.num} שולמה באשראי אחרי שבוטלה: צריך לזכות את הלקוח בישראכרט 360`, `Order ${o.num} was paid after it was cancelled: refund the customer in Isracard 360`) : `${T(`הזמנה ${o.num} שולמה באשראי`, `Order ${o.num} was paid by card`)} · ₪${(o.total / 100).toFixed(o.total % 100 ? 2 : 0)}`, '/admin/orders/' + o.num); notify(o.user_id, dead ? `התשלום על הזמנה ${o.num} התקבל אחרי שההזמנה בוטלה. ניצור איתך קשר להחזר.` : `התשלום על הזמנה ${o.num} התקבל`, dead ? `Payment for order ${o.num} arrived after it was cancelled. We will contact you about a refund.` : `Payment for order ${o.num} received`, '/order/' + o.num); mailOrder(o.num, dead ? 'cancel' : 'paid') } break;
+    } else if (r.state === 'failed' && x === o.pay_ref) run("UPDATE orders SET pay_state='failed' WHERE id=? AND paid=0", o.id);
+  }
   return one('SELECT * FROM orders WHERE id=?', o.id);
 }
 // From the order page: pay by card (a new PayMe page) or switch to paying on delivery.
 app.post('/api/orders/:num/pay', auth, w(async q => {
   const o = one('SELECT * FROM orders WHERE num=? AND user_id=?', q.params.num, q.user.id); if (!o) throw new Err(404, 'ההזמנה לא נמצאה', 'Order not found');
   if (o.paid || o.status !== 'new') bad('אין מה לשלם בהזמנה הזאת', 'Nothing to pay on this order'); limit('py' + q.user.id, 10, 36e5);
-  if (q.body.method === 'courier') { if (!payMethods().includes('courier')) bad('תשלום במסירה לא זמין כרגע', 'Pay on delivery is not available'); run("UPDATE orders SET pay='courier',pay_state='' WHERE id=?", o.id); addEvent(o.id, 'new', 'הלקוח עבר לתשלום במסירה'); push('order', () => T(`הזמנה ${o.num} עברה לתשלום במסירה`, `Order ${o.num} switched to payment on delivery`), '/admin/orders/' + o.num); return { ok: 1 } }
+  if (q.body.method === 'courier') { if (!payMethods().includes('courier')) bad('תשלום במסירה לא זמין כרגע', 'Pay on delivery is not available'); run("UPDATE orders SET pay='courier',pay_state='' WHERE id=?", o.id); addEvent(o.id, 'new', 'הלקוח עבר לתשלום במסירה'); push('order', () => T(`הזמנה ${o.num} עברה לתשלום במסירה`, `Order ${o.num} switched to payment on delivery`), '/admin/orders/' + o.num); mailOrder(o.num, 'courier'); return { ok: 1 } }
   if (!paymeReady()) bad('תשלום באשראי לא זמין כרגע', 'Card payment is not available right now');
   const s = await settle(o.num); if (s.paid) return { ok: 1, paid: 1 };
   run("UPDATE orders SET pay='card' WHERE id=?", o.id);
@@ -178,7 +184,7 @@ app.post('/api/orders/:num/pay', auth, w(async q => {
 }));
 // PayMe sends the customer back here, and notifies us here. Both only trigger a check with PayMe.
 app.get('/pay/return/:num', async (q, s) => { const num = String(q.params.num).slice(0, 12); let o = null; try { o = await settle(num) } catch { } s.redirect('/order/' + encodeURIComponent(num) + (o?.paid ? '?paid=1' : '?pay=back')) });
-app.post('/pay/payme/callback', express.urlencoded({ extended: false, limit: '50kb' }), async (q, s) => { const num = String(q.body?.transaction_id || '').slice(0, 12); if (/^HO\d{6}$/.test(num)) { try { await settle(num) } catch (e) { console.error('payme callback', e.message) } } s.status(200).send('OK') });
+app.post('/pay/payme/callback', express.urlencoded({ extended: false, limit: '50kb' }), async (q, s) => { const num = String(q.body?.transaction_id || '').slice(0, 12); if (/^HO\d{6}$/.test(num)) { try { await settle(num, String(q.body?.payme_sale_id || '').slice(0, 80)) } catch (e) { console.error('payme callback', e.message) } } s.status(200).send('OK') });
 // Card orders left unpaid: checked with PayMe once more, then cancelled after 45 minutes so the items return to stock.
 setInterval(async () => { for (const o of all("SELECT * FROM orders WHERE pay='card' AND paid=0 AND status='new' AND created_at<?", Date.now() - 45 * 6e4)) { try { const x = await settle(o.num); if (x && !x.paid) { setStatus(x, 'cancelled', 'התשלום באשראי לא הושלם'); push('cancel', () => T(`הזמנה ${o.num} בוטלה: התשלום באשראי לא הושלם`, `Order ${o.num} was cancelled: card payment was not completed`), '/admin/orders/' + o.num) } } catch (e) { console.error('card sweep', o.num, e.message) } } }, 5 * 6e4).unref();
 
@@ -241,6 +247,13 @@ A.put('/sellers/:id', w(q => { const b = q.body, id = +q.params.id; if (['approv
 A.get('/settings', w(() => ({ ...settings(), sms: smsReady() })));
 A.put('/settings', w(q => { const b = q.body; for (const k of ['free_from', 'ship_base', 'ship_home']) if (k in b) { if (!(+b[k] >= 0)) bad(T('סכום לא תקין', 'Invalid amount')); setSetting(k, Math.round(+b[k])) } for (const k of ['pickup_on', 'sellers_open', 'auto_news', 'news_sms']) if (k in b) setSetting(k, !!b[k]); for (const k of ['pickup_he', 'pickup_en', 'phone']) if (k in b) setSetting(k, str(b[k], 160)); for (const k of ['story_he', 'story_en']) if (k in b) setSetting(k, str(b[k], 12000)); if (Array.isArray(b.story_photos)) setSetting('story_photos', b.story_photos.filter(u => /^\/uploads\/[\w.]+$/.test(u)).slice(0, 24)); if ('default_commission' in b) setSetting('default_commission', Math.min(60, Math.max(0, +b.default_commission || 0))); return settings() }));
 
+/* ---------- connections: keys are write-only, and changing one asks for the admin password again ---------- */
+mail({ A, w, bad, str, SITE, push });
+const again = q => { limit('ky' + q.ip, 10, 9e5); const h = x => crypto.createHash('sha256').update(String(x || '')).digest(); if (!crypto.timingSafeEqual(h(q.body.password), h(ADMIN))) bad(T('סיסמת הניהול לא נכונה', 'Wrong admin password')) };
+A.get('/connect', w(() => ({ card: paymeReady(), card_test: paymeTest(), card_locked: !!process.env.PAYME_SELLER_KEY, courier: settings().pay_methods.includes('courier') })));
+A.put('/connect/card', w(q => { again(q); if (process.env.PAYME_SELLER_KEY) bad(T('המפתח מוגדר בשרת ולא ניתן לשינוי מכאן', 'The key is set on the server and cannot be changed here')); const k = String(q.body.key || '').trim(); if (k && !/^MPL[\w-]{6,}$/.test(k)) bad(T('המפתח צריך להתחיל ב־MPL', 'The key must start with MPL')); setSecret('payme_key', k); setSecret('payme_test', k && q.body.test ? 'true' : ''); push('key', () => k ? T('מפתח הסליקה הוחלף', 'The payment key was changed') : T('הסליקה נותקה', 'Card payment was disconnected'), '/admin/connect'); return { ok: 1 } }));
+A.put('/connect/courier', w(q => { if (!q.body.on && !paymeReady()) bad(T('אי אפשר לכבות תשלום במסירה לפני שיש סליקה', 'Connect card payment before turning off pay on delivery')); setSetting('pay_methods', q.body.on ? ['courier'] : ['card']); return { ok: 1 } }));
+A.put('/connect/mail', w(async q => { again(q); if (process.env.BREVO_API_KEY) bad(T('המפתח מוגדר בשרת ולא ניתן לשינוי מכאן', 'The key is set on the server and cannot be changed here')); if (q.body.off) { setSecret('mail_key', ''); setSecret('mail_from', '') } else await connectMail(q.body.key, q.body.from, bad); return { ok: 1 } }));
 stock({ A, w, bad, str, upload, restock });
 reach({ app, A, w, bad, str, limit, auth, phoneOf, push, note, Err });
 app.use('/api', (q, s) => s.status(404).json({ error: 'לא נמצא' }));

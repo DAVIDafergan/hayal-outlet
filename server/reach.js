@@ -1,7 +1,7 @@
 // Units (one code per company sergeant, a shared goal and gift) and news messages to customers who asked for them.
 import * as webpush from 'web-push'; import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import ExcelJS from 'exceljs';
 import { all, one, run, tx, J, mac, settings, DATA } from './db.js'; import { T } from './lang.js'; import { sms, smsReady } from './sms.js';
-const HOURS = 36e5, GAP = 3 * 24 * HOURS, SITE = () => process.env.SITE_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : 'http://localhost:' + (process.env.PORT || 3000));
+const HOURS = 36e5, GAP = 3 * 24 * HOURS; export const SITE = () => process.env.SITE_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : 'http://localhost:' + (process.env.PORT || 3000));
 const KEYS = (() => { const f = path.join(DATA, '.vapid'); if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify(webpush.generateVAPIDKeys()), { mode: 0o600 }); return JSON.parse(fs.readFileSync(f, 'utf8')) })();
 const HOSTS = /^(fcm\.googleapis\.com|android\.googleapis\.com|web\.push\.apple\.com|[\w.-]+\.push\.apple\.com|[\w.-]+\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)$/;
 export async function pushTo(uid, body, link) {
