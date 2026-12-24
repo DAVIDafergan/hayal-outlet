@@ -18,7 +18,11 @@
   "desc_he": "שני בוקסרים צמודים מבד רשת קל ונושם, בלי תווית שמגרדת ועם גומי משופר שמתאים את עצמו למותניים. מידה S מתאימה להיקף מותניים 71–76 ס״מ (28–30 אינץ׳).",
   "desc_en": "Two boxer briefs in lightweight breathable mesh, tagless, with an improved waistband that adjusts to fit. Size S fits a 28–30 inch waist.",
   "fabric_he": "58% כותנה, 38% פוליאסטר, 4% ספנדקס",
-  "fabric_en": "58% cotton, 38% polyester, 4% spandex"
+  "fabric_en": "58% cotton, 38% polyester, 4% spandex",
+  "care": [
+   "wash30",
+   "tum"
+  ]
  },
  {
   "sku": "GLD-BB-5",
@@ -42,8 +46,9 @@
   "refresh_days": 180,
   "desc_he": "חמישה בוקסרים צמודים מכותנה שמנדפת זיעה, בלי תווית. הצבעים במארז מעורבים ועשויים להשתנות.",
   "desc_en": "Five moisture-wicking cotton boxer briefs, tag-free. Colors in the pack are assorted and may vary.",
-  "fabric_he": "כותנה מנדפת זיעה",
-  "fabric_en": "Moisture-wicking cotton"
+  "fabric_he": "צבע חלק: 100% כותנה. אפור מלאנז׳: 90% כותנה, 10% פוליאסטר",
+  "fabric_en": "Solid colors: 100% cotton. Heather grey: 90% cotton, 10% polyester",
+  "care": []
  },
  {
   "sku": "HNS-BB-STR3",
@@ -66,7 +71,11 @@
   "desc_he": "שלושה בוקסרים צמודים מכותנה נמתחת עם X-Temp, שמתאים את עצמו לחום הגוף. מנדף זיעה, מפחית ריחות ולא עולה על הרגל. שחור, אפור וכחול; הצבעים עשויים להשתנות.",
   "desc_en": "Three stretch-cotton boxer briefs with X-Temp, which adapts to body heat. Wicking, odor control, no ride-up. Black, grey and blue; colors may vary.",
   "fabric_he": "58% כותנה, 37% פוליאסטר, 5% ספנדקס",
-  "fabric_en": "58% cotton, 37% polyester, 5% spandex"
+  "fabric_en": "58% cotton, 37% polyester, 5% spandex",
+  "care": [
+   "wash30",
+   "tum"
+  ]
  },
  {
   "sku": "LVS-BB-4",
@@ -89,8 +98,9 @@
   "refresh_days": 180,
   "desc_he": "ארבעה בוקסרים צמודים ממיקרופייבר רך ונמתח, עם גומי רחב ולוגו Levi's. לא מתרוממים. גוונים של שחור ואפור עם גומי צבעוני; הצבעים עשויים להשתנות.",
   "desc_en": "Four soft, stretchy microfiber boxer briefs with a wide Levi's logo waistband that stay put. Blacks and greys with colored waistbands; colors may vary.",
-  "fabric_he": "מיקרופייבר",
-  "fabric_en": "Microfiber"
+  "fabric_he": "95% פוליאסטר, 5% ספנדקס",
+  "fabric_en": "95% polyester, 5% spandex",
+  "care": []
  },
  {
   "sku": "HNS-BB-LONG3",
@@ -112,8 +122,11 @@
   "refresh_days": 180,
   "desc_he": "שלושה בוקסרים עם רגל ארוכה, מסדרת Hanes Originals. בד רך וקליל מוויסקוזת במבוק, נושם ונעים ליום ארוך. צבעים מעורבים: זית, כחול והדפס.",
   "desc_en": "Three long leg boxer briefs from Hanes Originals. Silky, lightweight viscose from bamboo. Assorted: olive, blue and print.",
-  "fabric_he": "ויסקוזה מבמבוק",
-  "fabric_en": "Viscose from bamboo"
+  "fabric_he": "95% ויסקוזה מבמבוק, 5% ספנדקס",
+  "fabric_en": "95% viscose from bamboo, 5% spandex",
+  "care": [
+   "wash30"
+  ]
  },
  {
   "sku": "THR-BB-3",
@@ -137,7 +150,8 @@
   "desc_he": "שלושה בוקסרים צמודים לגבר מסדרת Performance של Tahari, עם גומי לוגו. באריזת קופסה.",
   "desc_en": "Three men's boxer briefs from Tahari's Performance line with a logo waistband. Boxed.",
   "fabric_he": "בד טכני גמיש",
-  "fabric_en": "Stretch technical fabric"
+  "fabric_en": "Stretch technical fabric",
+  "care": []
  },
  {
   "sku": "HNS-TS-SOFT3",
@@ -161,7 +175,10 @@
   "desc_he": "שלוש חולצות מוויסקוזת במבוק רכה במיוחד. נמתחות, קלילות ומנדפות זיעה, בלי תווית. שחור, לבן ואפור; הצבעים עשויים להשתנות.",
   "desc_en": "Three tees in ultra soft viscose from bamboo. Stretchy, light, wicking and tagless. Black, white and grey; colors may vary.",
   "fabric_he": "95% ויסקוזה מבמבוק, 5% ספנדקס",
-  "fabric_en": "95% viscose from bamboo, 5% spandex"
+  "fabric_en": "95% viscose from bamboo, 5% spandex",
+  "care": [
+   "wash30"
+  ]
  },
  {
   "sku": "HNS-TS-MOVE2",
@@ -185,7 +202,8 @@
   "desc_he": "שתי חולצות אימון עם גב רשת נושם. מתייבשות מהר, מנדפות זיעה ומפחיתות ריחות.",
   "desc_en": "Two training tees with a breathable mesh back. Quick-dry, wicking, with odor guard.",
   "fabric_he": "חזית: 94% פוליאסטר, 6% ספנדקס. גב רשת: 92% פוליאסטר, 8% ספנדקס",
-  "fabric_en": "Front: 94% polyester, 6% spandex. Mesh back: 92% polyester, 8% spandex"
+  "fabric_en": "Front: 94% polyester, 6% spandex. Mesh back: 92% polyester, 8% spandex",
+  "care": []
  },
  {
   "sku": "HNS-TS-XTMP3",
@@ -211,7 +229,8 @@
   "desc_he": "שלוש חולצות לבנות עם צווארון עגול. בד רשת קל שמנדף זיעה, נמתח ומפחית ריחות. בלי תווית.",
   "desc_en": "Three white crew-neck tees in lightweight breathable mesh. Wicking, stretchy, odor control, tagless.",
   "fabric_he": "88% פוליאסטר, 12% ספנדקס",
-  "fabric_en": "88% polyester, 12% spandex"
+  "fabric_en": "88% polyester, 12% spandex",
+  "care": []
  },
  {
   "sku": "HNS-VN-3B",
@@ -237,7 +256,8 @@
   "desc_he": "שלוש חולצות לבנות עם צווארון וי מבד ComfortSoft רך. שימו לב: היצרן מסמן את המארז כ־Slightly Imperfect, כלומר ייתכנו פגמי ייצור קלים.",
   "desc_en": "Three white V-neck tees in soft ComfortSoft fabric. Please note: the maker marks this pack Slightly Imperfect, so small manufacturing flaws are possible.",
   "fabric_he": "100% כותנה",
-  "fabric_en": "100% cotton"
+  "fabric_en": "100% cotton",
+  "care": []
  },
  {
   "sku": "TRF-VN-2",
@@ -260,7 +280,8 @@
   "desc_he": "שתי חולצות לבנות עם צווארון וי, מכותנה סרוגה ונושמת. בלי תווית, מתאימות גם מתחת למדים.",
   "desc_en": "Two white V-neck tees in breathable cotton knit. Tagless, and easy to wear under a uniform.",
   "fabric_he": "כותנה סרוגה",
-  "fabric_en": "Cotton knit"
+  "fabric_en": "Cotton knit",
+  "care": []
  },
  {
   "sku": "TRF-PJ-SET",
@@ -288,6 +309,7 @@
   "desc_he": "חולצה עם צווארון וי ומכנס ארוך עם שרוך ושני כיסים. שלושה צבעים לבחירה.",
   "desc_en": "V-neck top and long drawstring pants with two pockets. Three colors.",
   "fabric_he": "כותנה",
-  "fabric_en": "Cotton"
+  "fabric_en": "Cotton",
+  "care": []
  }
 ]

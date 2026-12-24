@@ -28,13 +28,18 @@ CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY, kind TEXT, text TEXT, 
 CREATE INDEX IF NOT EXISTS ix_o_user ON orders(user_id); CREATE INDEX IF NOT EXISTS ix_o_status ON orders(status); CREATE INDEX IF NOT EXISTS ix_oi ON order_items(order_id);
 `);
 for (const [c, d] of [['scope', "TEXT DEFAULT 'all'"], ['targets', "TEXT DEFAULT '[]'"], ['per_user', 'INTEGER DEFAULT 0'], ['first_only', 'INTEGER DEFAULT 0'], ['cap', 'INTEGER'], ['start', 'INTEGER']]) if (!db.prepare('PRAGMA table_info(coupons)').all().some(x => x.name === c)) db.exec(`ALTER TABLE coupons ADD COLUMN ${c} ${d}`);
+db.exec(`CREATE TABLE IF NOT EXISTS units(id INTEGER PRIMARY KEY, name TEXT, contact TEXT DEFAULT '', phone TEXT DEFAULT '', code TEXT UNIQUE, goal INTEGER DEFAULT 0, gift TEXT DEFAULT '', gifts INTEGER DEFAULT 0, token TEXT UNIQUE, active INTEGER DEFAULT 1, created_at INTEGER);
+CREATE TABLE IF NOT EXISTS subs(endpoint TEXT PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, data TEXT);
+CREATE TABLE IF NOT EXISTS casts(id INTEGER PRIMARY KEY, he TEXT, en TEXT, link TEXT, kind TEXT, sent INTEGER, texts INTEGER DEFAULT 0, at INTEGER);`);
+for (const [t, c, d] of [['coupons', 'unit_id', 'INTEGER'], ['users', 'unit_id', 'INTEGER'], ['users', 'news_ok', 'INTEGER DEFAULT 0'], ['users', 'news_at', 'INTEGER'], ['orders', 'unit_id', 'INTEGER'], ['products', 'announced', 'INTEGER DEFAULT 0'], ['products', 'care', "TEXT DEFAULT '[]'"]]) if (!db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`);
+db.exec('CREATE INDEX IF NOT EXISTS ix_o_unit ON orders(unit_id)');
 const cache = new Map();
 const st = s => { if (!cache.has(s)) cache.set(s, db.prepare(s)); return cache.get(s) };
 export const all = (s, ...a) => st(s).all(...a), one = (s, ...a) => st(s).get(...a), run = (s, ...a) => st(s).run(...a);
 let depth = 0;
 export function tx(fn) { if (depth) return fn(); depth++; db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r } catch (e) { db.exec('ROLLBACK'); throw e } finally { depth-- } }
 export const J = (s, d) => { try { return JSON.parse(s) ?? d } catch { return d } };
-const DEF = { free_from: 14900, ship_base: 1200, ship_home: 2500, pickup_on: false, pickup_he: '', pickup_en: '', pay_methods: ['courier'], phone: '', sellers_open: true, default_commission: 10, story_he: '', story_en: '', story_photos: [] };
+const DEF = { free_from: 14900, ship_base: 1200, ship_home: 2500, pickup_on: false, pickup_he: '', pickup_en: '', pay_methods: ['courier'], phone: '', sellers_open: true, default_commission: 10, story_he: '', story_en: '', story_photos: [], auto_news: true, news_sms: false };
 export const settings = () => ({ ...DEF, ...Object.fromEntries(all('SELECT k,v FROM settings').filter(r => r.k in DEF).map(r => [r.k, J(r.v)])) });
 export const setSetting = (k, v) => { if (k in DEF) run('INSERT INTO settings VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, JSON.stringify(v)) };
 // Secret for hashing personal numbers and codes. Kept outside the database rows it protects when APP_SECRET is set.
