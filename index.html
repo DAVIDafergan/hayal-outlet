@@ -25,7 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Karantina:wght@700&family=Rubik:wght@400;500;700;800;900&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 <style>
 /* R Bagel: butter yellow, lox salmon, poppy ink, cobalt; real bagels are the only imagery */
-:root{color-scheme:light;--bg:#fff8ea;--ink:#22150d;--soft:#6b4a33;--yel:#ffd23f;--sal:#ff7a59;--cob:#2643ff;--cream:#fff8ea;--line:#ecdcbd}
+:root{color-scheme:light;--bg:#fef7e7;--ink:#22150d;--soft:#6b4a33;--yel:#ffd23f;--sal:#ff7a59;--cob:#2643ff;--cream:#fff8ea;--line:#ecdcbd}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
 body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:17px/1.6 Rubik,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -147,13 +147,13 @@ html[lang=en] .tick div{font:800 22px Syne,Rubik,sans-serif}
 </section>
 
 <style>
-#unbox{background:#ececec;padding:0}
+#unbox{background:#fef7e7;padding:40px 0 20px}
 .vwrap{position:relative;max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr);align-items:center}
-.vwrap video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#ececec;grid-column:2;grid-row:1}
+.vwrap video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#fef7e7;grid-column:2;grid-row:1;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 9%,#000 92%,transparent 100%),linear-gradient(to right,transparent 0,#000 6%,#000 94%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent 0,#000 9%,#000 92%,transparent 100%),linear-gradient(to right,transparent 0,#000 6%,#000 94%,transparent 100%);mask-composite:intersect}
 .vcap{grid-column:1;grid-row:1;padding-inline-start:clamp(22px,5vw,70px);padding-inline-end:10px}
 .vcap h2{font-size:clamp(40px,6vw,92px);color:var(--ink)}html[lang=en] .vcap h2{font-size:clamp(30px,4vw,60px)}
 .vcap p{margin:12px 0 22px;font-size:clamp(15px,1.4vw,19px);color:#4a2f1d}
-.vplay{position:absolute;inset-inline-end:18px;bottom:18px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px -8px rgba(0,0,0,.5)}
+.vplay{position:absolute;inset-inline-end:18px;bottom:10px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px -8px rgba(0,0,0,.5)}
 @media(max-width:860px){.vwrap{grid-template-columns:1fr}.vcap{grid-row:1;padding:34px 22px 10px;text-align:center}.vwrap video{grid-column:1;grid-row:2;aspect-ratio:4/3}}
 </style>
 <section id="unbox" aria-label="פותחים מארז" data-en-aria="Unboxing">
@@ -168,23 +168,35 @@ html[lang=en] .tick div{font:800 22px Syne,Rubik,sans-serif}
   </div>
 </section>
 <style>
-#how{padding:110px 0}
-#how h2{font-size:clamp(52px,7vw,100px);margin-bottom:44px}html[lang=en] #how h2{font-size:clamp(38px,4.6vw,64px)}
-.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;list-style:none;padding:0;margin:0}
-.flow li{border-radius:26px;padding:30px 28px;display:grid;gap:10px;align-content:start}
-.flow li:nth-child(1){background:var(--yel)}.flow li:nth-child(2){background:#cfe8ff}.flow li:nth-child(3){background:#ffd5c8}
-.flow b{font:900 54px/1 Rubik,sans-serif}
-.flow h3{font-size:44px}html[lang=en] .flow h3{font-size:28px}
-.flow p{margin:0;font-size:17px}
-@media(max-width:860px){.flow{grid-template-columns:1fr}#how{padding:84px 0}}
+#how{padding:110px 0 100px}
+#how h2{font-size:clamp(52px,7vw,100px);margin-bottom:30px}html[lang=en] #how h2{font-size:clamp(38px,4.6vw,64px)}
+.flow{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;list-style:none;padding:0;margin:0}
+.flow .path{position:absolute;top:31%;left:12%;width:76%;height:60px;overflow:visible;pointer-events:none;color:#d9b98a}
+html[dir=rtl] .flow .path{transform:scaleX(-1)}
+.flow .path path{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2.2s cubic-bezier(.6,.1,.3,1) .3s}
+.flow.in .path path{stroke-dashoffset:0}
+.flow li{position:relative;display:grid;gap:8px;align-content:start}
+.flow figure{margin:0 0 8px;aspect-ratio:1;display:grid;place-items:center;position:relative}
+.flow figure::before{content:"";position:absolute;inset:12%;border-radius:50%;background:var(--c);transform:scale(.6);opacity:0;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .9s}
+.flow li.in figure::before{transform:none;opacity:1}
+.flow figure img{position:relative;width:92%;filter:drop-shadow(0 22px 22px rgba(90,50,10,.28));transform:translateY(24px) scale(.94);opacity:0;transition:transform 1s cubic-bezier(.2,.8,.2,1) .15s,opacity 1s .15s}
+.flow li.in figure img{transform:none;opacity:1}
+.flow li:nth-child(2){--c:#ffe9a3}.flow li:nth-child(3){--c:#d6ecff}.flow li:nth-child(4){--c:#ffd9cc}
+.flow li:nth-child(3).in figure img,.flow li:nth-child(3) figure::before{transition-delay:.35s}.flow li:nth-child(4).in figure img,.flow li:nth-child(4) figure::before{transition-delay:.6s}
+.flow b{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--yel);font:900 20px Rubik,sans-serif}
+.flow h3{font-size:46px}html[lang=en] .flow h3{font-size:28px}
+.flow p{margin:0;font-size:17px;max-width:24em}
+@media(max-width:860px){.flow{grid-template-columns:1fr;gap:46px}.flow .path{display:none}.flow figure{width:min(78vw,340px);margin-inline:auto}#how{padding:84px 0}}
+@media (prefers-reduced-motion:reduce){.flow figure img,.flow figure::before{opacity:1;transform:none}.flow .path path{stroke-dashoffset:0}}
 </style>
 <section id="how">
   <div class="wrap">
-    <h2 class="rv" data-en="Slow dough, quick hands">בצק לאט, ידיים מהר</h2>
-    <ol class="flow">
-      <li class="rv"><b>1</b><h3 data-en="The starter">המחמצת</h3><p data-en="No commercial yeast. A live sourdough starter and a long, slow rise give the bagel its depth and that gentle tang.">בלי שמרים תעשייתיים. מחמצת חיה ותפיחה ארוכה ואיטית נותנות לבייגל עומק וחמיצות עדינה.</p></li>
-      <li class="rv"><b>2</b><h3 data-en="The boil">הבישול</h3><p data-en="Every bagel is shaped by hand and dipped in boiling water before the oven. That's what makes it chewy inside, shiny outside.">כל בייגל נלוש ביד וטובל במים רותחים לפני התנור. ככה הוא נהיה לעיס מבפנים ומבריק מבחוץ.</p></li>
-      <li class="rv"><b>3</b><h3 data-en="The bake">האפייה</h3><p data-en="Toppings on, into a very hot oven, out with a golden crackling crust. Then straight into the box, on its way to you.">התוספות מלמעלה, לתנור חם מאוד, ויוצא עם קרום זהוב ומתפצח. משם ישר למארז, בדרך אליכם.</p></li>
+    <h2 class="rv" data-en="Three steps to a real bagel">שלושה שלבים לבייגל אמיתי</h2>
+    <ol class="flow" id="flow">
+      <svg class="path" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 10 C 12 -4, 26 24, 50 10 S 88 -4, 100 10" stroke-dasharray="0.012 0.018"/></svg>
+      <li class="rv"><figure><img src="media/step-starter.webp" alt="צנצנת מחמצת חיה עם שיבולים" data-en-alt="A jar of live sourdough starter with wheat" width="640" height="640" loading="lazy"></figure><b>1</b><h3 data-en="The starter">המחמצת</h3><p data-en="No commercial yeast. A live sourdough starter and a long, slow rise give the bagel its depth and that gentle tang.">בלי שמרים תעשייתיים. מחמצת חיה ותפיחה ארוכה ואיטית נותנות לבייגל עומק וחמיצות עדינה.</p></li>
+      <li class="rv"><figure><img src="media/step-boil.webp" alt="בייגל יוצא מהמים הרותחים בכף רשת" data-en-alt="A bagel lifted out of boiling water" width="640" height="640" loading="lazy"></figure><b>2</b><h3 data-en="The boil">הבישול</h3><p data-en="Every bagel is shaped by hand and dipped in boiling water before the oven. That's what makes it chewy inside, shiny outside.">כל בייגל נלוש ביד וטובל במים רותחים לפני התנור. ככה הוא נהיה לעיס מבפנים ומבריק מבחוץ.</p></li>
+      <li class="rv"><figure><img src="media/step-bake.webp" alt="בייגלים אפויים על מרדה מעץ" data-en-alt="Baked bagels on a wooden peel" width="640" height="640" loading="lazy"></figure><b>3</b><h3 data-en="The bake">האפייה</h3><p data-en="Toppings on, into a very hot oven, out with a golden crackling crust. Then straight into the box, on its way to you.">התוספות מלמעלה, לתנור חם מאוד, ויוצא עם קרום זהוב ומתפצח. משם ישר למארז, בדרך אליכם.</p></li>
     </ol>
   </div>
 </section>
@@ -236,29 +248,65 @@ html[lang=en] .tick div{font:800 22px Syne,Rubik,sans-serif}
 
 <style>
 #order{background:var(--yel);color:var(--ink);padding:110px 0 120px}
-#order h2{font-size:clamp(56px,7.5vw,110px);margin-bottom:18px}html[lang=en] #order h2{font-size:clamp(40px,5vw,72px)}
-.how{list-style:none;padding:0;margin:0 0 30px;display:flex;flex-wrap:wrap;gap:10px}
-.how li{display:flex;align-items:center;gap:10px;padding:7px;padding-inline-end:18px;border-radius:999px;background:var(--cream);font-weight:700;font-size:16px}
-.how b{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--yel)}
-.og{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr);gap:24px;align-items:start}
-.card{background:var(--cream);padding:26px;border-radius:28px}
-.card+.card{margin-top:16px}
-.card h3{font:800 22px Rubik,sans-serif;margin:0 0 16px;display:flex;align-items:center;gap:10px}
-.card h3 small{font-weight:500;font-size:15px;color:var(--soft)}
+#order h2{font-size:clamp(56px,7.5vw,110px);margin-bottom:26px}html[lang=en] #order h2{font-size:clamp(40px,5vw,72px)}
+/* self-drawing line art */
+.dw{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dw path,.dw circle{stroke-dasharray:1;stroke-dashoffset:1}
+.drawn .dw path,.drawn .dw circle,.dw.drawn path,.dw.drawn circle{animation:draw 1.1s cubic-bezier(.6,.1,.3,1) both}
+.prog li.ok .dw path,.prog li.ok .dw circle{animation:none}
+.dw path:nth-child(2),.dw circle:nth-child(2){animation-delay:.25s!important}.dw path:nth-child(3){animation-delay:.45s!important}.dw path:nth-child(4){animation-delay:.6s!important}.dw path:nth-child(5){animation-delay:.75s!important}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+/* step icons and delivery icons are always visible; they redraw when they become current */
+.prog .dw path,.prog .dw circle,.dch .dw path,.dch .dw circle{stroke-dashoffset:0}
+.prog li:not(.drawn) .ic{opacity:.75}
+@media (prefers-reduced-motion:reduce){.dw path,.dw circle{stroke-dashoffset:0}}
+/* progress */
+.prog{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 34px;padding:0;list-style:none}
+.prog svg.line{position:absolute;top:27px;left:12.5%;width:75%;height:4px;overflow:visible}
+html[dir=rtl] .prog svg.line{transform:scaleX(-1)}
+.prog .bgl{stroke:#e8bf2c;stroke-width:3;stroke-linecap:round}
+.prog .fgl{stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .8s cubic-bezier(.6,.1,.3,1)}
+.prog li{position:relative;display:grid;justify-items:center;gap:8px;text-align:center;font-weight:700;font-size:15px;color:#8a6a2a}
+.prog li button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:8px}
+.prog li button:disabled{cursor:default}
+.prog .ic{width:56px;height:56px;border-radius:50%;background:var(--yel);border:3px solid #e8bf2c;display:grid;place-items:center;color:#b38a1d;transition:background .3s,border-color .3s,color .3s,transform .3s}
+.prog .ic svg{width:28px;height:28px}
+.prog li.cur,.prog li.ok{color:var(--ink)}
+.prog li.cur .ic{background:var(--ink);border-color:var(--ink);color:var(--yel);transform:scale(1.08)}
+.prog li.ok .ic{background:var(--cream);border-color:var(--ink);color:var(--ink)}
+/* layout */
+.og{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.75fr);gap:30px;align-items:start}
+.step{display:none}
+.step.on{display:block;animation:stepin .5s cubic-bezier(.2,.8,.2,1)}
+.step.back{animation-name:stepback}
+@keyframes stepin{from{opacity:0;transform:translateX(-36px)}}
+@keyframes stepback{from{opacity:0;transform:translateX(36px)}}
+html[dir=ltr] .step.on{animation-name:stepinl}html[dir=ltr] .step.on.back{animation-name:stepbackl}
+@keyframes stepinl{from{opacity:0;transform:translateX(36px)}}@keyframes stepbackl{from{opacity:0;transform:translateX(-36px)}}
+.shead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.shead .art{width:64px;height:64px;flex:none;color:var(--ink)}
+.shead h3{font-size:44px;margin:0}html[lang=en] .shead h3{font-size:30px}
+.shead p{margin:2px 0 0;color:#5a4220}
+.panel{background:var(--cream);border-radius:28px;padding:24px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 label{display:grid;gap:6px;font-weight:700;font-size:15px}
 .full{grid-column:1/-1}
-input,select,textarea{width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);padding:12px 14px;font:16px Rubik,sans-serif;-webkit-appearance:none;appearance:none}
+input,textarea{width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);padding:12px 14px;font:16px Rubik,sans-serif;-webkit-appearance:none;appearance:none}
 textarea{min-height:84px;resize:vertical}
-input:focus,select:focus,textarea:focus{border-color:var(--cob);outline:none}
+input:focus,textarea:focus{border-color:var(--cob);outline:none}
+.nav2{display:flex;align-items:center;gap:12px;margin-top:20px}
+.nav2 .btn{min-width:150px}
+.nav2 .ghost{background:none;border:1.5px solid var(--ink);color:var(--ink)}
+.nav2 .btn[aria-disabled=true]{opacity:.45}.btn.busy{opacity:.6;pointer-events:none}
+.err{margin:0;color:#b42318;font-weight:700;font-size:15px;min-height:1.2em;flex:1}
+/* step 1: build */
+.bhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.bhead b{font-size:18px}
 .qty{display:flex;align-items:center;gap:10px}
 .qty button,.st button{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--yel);font:800 22px Rubik,sans-serif;cursor:pointer;flex:none;transition:transform .15s,opacity .15s}
 .qty button:active,.st button:active{transform:scale(.9)}
 .qty button:disabled,.st button:disabled{opacity:.25;cursor:default}
-.qty output{min-width:2em;text-align:center;font:900 30px Rubik,sans-serif}
-/* build your box */
-.bhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.bhead h3{margin:0}
+.qty output{min-width:2em;text-align:center;font:900 28px Rubik,sans-serif}
 .bcount{margin-inline-start:auto;font:900 20px Rubik,sans-serif;padding:6px 14px;border-radius:999px;background:var(--ink);color:var(--yel)}
 .bcount.full{background:#2f6b3f;color:#fff}
 .chip{min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ink);background:none;color:var(--ink);font:700 14px Rubik,sans-serif;cursor:pointer}
@@ -272,75 +320,114 @@ input:focus,select:focus,textarea:focus{border-color:var(--cob);outline:none}
 .brow b{font-size:17px;flex:1}
 .st{display:flex;align-items:center;gap:6px}.st button{width:36px;height:36px;font-size:19px}
 .st output{min-width:1.6em;text-align:center;font:800 19px Rubik,sans-serif}
-/* delivery choice */
-.dch{display:grid;gap:10px}
-.dch label{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:#fff;border:1.5px solid var(--line);cursor:pointer;font-weight:500}
-.dch label:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.dch input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--ink);-webkit-appearance:auto;appearance:auto}
-.dch span{flex:1}.dch b{font-weight:800}
-.addr{margin-top:14px}
-.sum{position:sticky;top:96px;background:var(--ink);color:var(--cream);border-radius:28px;padding:26px;display:grid;gap:14px}
-.sum img{width:100%;max-width:300px;justify-self:center;margin:-8px 0 0}
-.sum dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 14px;font-size:16px}.sum dt{color:#d8bd99}.sum dd{margin:0;text-align:end;font-weight:700}
-.sum .tl{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #4d3d31;padding-top:12px}
-.sum .tot{font:900 52px/1 Rubik,sans-serif;color:var(--yel)}
-.sum .btn{background:var(--yel);color:var(--ink);width:100%}
-.sum .btn[aria-disabled=true]{background:#4d3d31;color:#cdbba5}
-.sum .btn.busy{opacity:.7;pointer-events:none}
-.wa{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:999px;border:1.5px solid #5d4a3b;background:none;color:var(--cream);font:700 16px Rubik,sans-serif;text-decoration:none;cursor:pointer}
-.wa svg{color:#25d366}.wa[aria-disabled=true]{opacity:.55}
-.sum .hint{font-size:14px;color:#d8bd99;margin:0}
-.done{display:grid;gap:8px;padding:18px;border-radius:18px;background:#2f6b3f}.done b{font-size:22px}.done p{margin:0;color:#e3f3e7}
-.err{margin:0;color:#ffb4a6;font-weight:700;font-size:15px;min-height:1.2em}
-@media(max-width:860px){.og{grid-template-columns:1fr}.sum{position:static}.card{padding:18px}.grid2{grid-template-columns:1fr}.blist{grid-template-columns:1fr}.slots{gap:4px;padding:10px}#order{padding:84px 0 110px}}
+/* step 2: delivery */
+.dch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dch label{position:relative;display:grid;justify-items:center;text-align:center;gap:6px;padding:20px 14px 18px;border-radius:20px;background:#fff;border:1.5px solid var(--line);cursor:pointer;font-weight:500;transition:border-color .2s,transform .2s}
+.dch label:hover{transform:translateY(-2px)}
+.dch label:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.dch input{position:absolute;opacity:0;pointer-events:none}
+.dch .art{width:58px;height:58px;color:var(--ink)}
+.dch span{font-weight:800;font-size:17px}.dch b{font:900 24px Rubik,sans-serif;color:var(--cob)}.dch small{color:var(--soft);font-size:14px}
+.addr{margin-top:16px}
+/* step 4: review */
+.rev{display:grid;gap:14px}
+.rrow{display:flex;gap:14px;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.rrow:last-child{border:0;padding:0}
+.rrow h4{margin:0;min-width:7.5em;font-size:15px;color:var(--soft)}
+.rrow div{flex:1}
+.rrow .edit{background:none;border:0;color:var(--cob);font:700 14px Rubik,sans-serif;cursor:pointer;padding:0}
+.rfl{display:flex;flex-wrap:wrap;gap:8px}
+.rfl span{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:15px}
+html[dir=rtl] .rfl span{padding:4px 4px 4px 10px}
+.rfl img{width:28px;height:28px}
+.wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ink);background:none;color:var(--ink);font:700 16px Rubik,sans-serif;text-decoration:none;cursor:pointer}
+.wa svg{color:#1f9d55}
+.done{text-align:center;display:grid;justify-items:center;gap:10px;padding:30px 10px}
+.done .art{width:110px;height:110px;color:#2f6b3f}
+.done h3{font-size:52px}html[lang=en] .done h3{font-size:34px}
+.done p{margin:0;font-size:18px}
+/* side: the box floats on the yellow, no frame */
+.side{position:sticky;top:96px;display:grid;gap:4px}
+.side img{width:112%;max-width:none;margin-inline-start:-6%;filter:drop-shadow(0 26px 26px rgba(120,70,0,.35));transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.side img.bump{transform:translateY(-8px) rotate(-2deg)}
+.sum dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 14px;font-size:16px}.sum dt{color:#5a4220}.sum dd{margin:0;text-align:end;font-weight:700}
+.sum .tl{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding-top:12px;margin-top:6px}
+.sum .tot{font:900 52px/1 Rubik,sans-serif}
+@media(max-width:960px){.og{grid-template-columns:1fr}.side{position:static;grid-row:1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:14px}.side img{width:100%;margin:0}.sum .tot{font-size:38px}}
+@media(max-width:860px){#order{padding:84px 0 110px}.panel{padding:16px}.grid2,.blist{grid-template-columns:1fr}.dch{grid-template-columns:1fr}.dch label{grid-template-columns:auto 1fr auto;justify-items:start;text-align:start;align-items:center;padding:14px}.dch .art{width:44px;height:44px;grid-row:span 2}.dch small{grid-column:2}.dch b{grid-row:1;grid-column:3}
+ .prog .ic{width:46px;height:46px}.prog .ic svg{width:23px;height:23px}.prog svg.line{top:22px}.prog li{font-size:13px}.shead .art{width:50px;height:50px}.shead h3{font-size:36px}.slots{gap:4px;padding:10px}.nav2 .btn{min-width:0;flex:1}}
 </style>
 <section id="order">
   <div class="wrap">
     <h2 class="rv" data-en="Build your box">בונים מארז</h2>
-    <ol class="how rv"><li><b>1</b><span data-en="Pick the flavors">בוחרים טעמים</span></li><li><b>2</b><span data-en="Delivery or pickup">משלוח או איסוף</span></li><li><b>3</b><span data-en="Send, and we bake">שולחים, ואנחנו אופים</span></li></ol>
+    <ol class="prog" id="prog">
+      <svg class="line" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path class="bgl" d="M0 2H100" pathLength="1"/><path class="fgl" id="pline" d="M0 2H100" pathLength="1"/></svg>
+      <li data-s="0"><button type="button"><span class="ic"><svg class="dw" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 21V8"/><path pathLength="1" d="M12 9c-2.6-.6-4-2.9-4-5.4 2.6.2 4.4 2.3 4 5.4z"/><path pathLength="1" d="M12 9c2.6-.6 4-2.9 4-5.4-2.6.2-4.4 2.3-4 5.4z"/><path pathLength="1" d="M12 14.5c-2.8-.6-4.4-3-4.4-5.6 2.8.2 4.8 2.4 4.4 5.6z"/><path pathLength="1" d="M12 14.5c2.8-.6 4.4-3 4.4-5.6-2.8.2-4.8 2.4-4.4 5.6z"/></svg></span><span data-en="Flavors">טעמים</span></button></li>
+      <li data-s="1"><button type="button"><span class="ic"><svg class="dw" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 21s-6.5-5.6-6.5-10.6a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle pathLength="1" cx="12" cy="10.3" r="2.3"/></svg></span><span data-en="Delivery">משלוח</span></button></li>
+      <li data-s="2"><button type="button"><span class="ic"><svg class="dw" viewBox="0 0 24 24" aria-hidden="true"><circle pathLength="1" cx="12" cy="8" r="3.8"/><path pathLength="1" d="M4.5 20.5c1.2-4 4.2-6 7.5-6s6.3 2 7.5 6"/></svg></span><span data-en="Details">פרטים</span></button></li>
+      <li data-s="3"><button type="button"><span class="ic"><svg class="dw" viewBox="0 0 24 24" aria-hidden="true"><circle pathLength="1" cx="12" cy="12" r="9"/><path pathLength="1" d="M7.8 12.4l2.8 2.8 5.6-5.9"/></svg></span><span data-en="Send">שליחה</span></button></li>
+    </ol>
     <div class="og">
       <form id="f" novalidate>
-        <div class="card">
-          <div class="bhead">
-            <h3 data-en="Your box">המארז שלכם</h3>
-            <div class="qty" aria-label="כמה מארזים" data-en-aria="How many boxes"><button type="button" id="minus" aria-label="מארז אחד פחות" data-en-aria="One box fewer">−</button><output id="qty">1</output><button type="button" id="plus" aria-label="עוד מארז" data-en-aria="One more box">+</button></div>
-            <span class="bcount" id="bcount" aria-live="polite">0/10</span>
-          </div>
-          <div class="slots" id="slots" aria-hidden="true"></div>
-          <div class="bhead"><button type="button" class="chip" id="bmix" data-en="Mix for me">תערבבו לי</button><button type="button" class="chip" id="bclear" data-en="Clear">ניקוי</button></div>
-          <div class="blist" id="blist"></div>
-        </div>
-        <div class="card">
-          <h3 data-en="Delivery or pickup">משלוח או איסוף</h3>
-          <div class="dch" role="radiogroup">
-            <label><input type="radio" name="dm" value="raanana" checked><span data-en="Delivery in Ra'anana">משלוח ברעננה</span><b>₪25</b></label>
-            <label><input type="radio" name="dm" value="out"><span data-en="Delivery outside Ra'anana">משלוח מחוץ לרעננה</span><b>₪35</b></label>
-            <label><input type="radio" name="dm" value="pickup"><span data-en="Pickup · Simtat HaHashmona'im 5, Ra'anana">איסוף עצמי · סמטת החשמונאים 5, רעננה</span></label>
-          </div>
-          <div class="grid2 addr" id="addrBox">
-            <label id="cityL" hidden><span data-en="City">עיר</span><input id="city" name="city" autocomplete="address-level2"></label>
-            <label class="full" id="addrL"><span data-en="Street, number, apartment">רחוב, מספר ודירה</span><input id="addr" name="addr" autocomplete="street-address"></label>
+        <div class="step" data-s="0">
+          <div class="shead"><svg class="art dw" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 21V8"/><path pathLength="1" d="M12 9c-2.6-.6-4-2.9-4-5.4 2.6.2 4.4 2.3 4 5.4z"/><path pathLength="1" d="M12 9c2.6-.6 4-2.9 4-5.4-2.6.2-4.4 2.3-4 5.4z"/><path pathLength="1" d="M12 14.5c-2.8-.6-4.4-3-4.4-5.6 2.8.2 4.8 2.4 4.4 5.6z"/><path pathLength="1" d="M12 14.5c2.8-.6 4.4-3 4.4-5.6-2.8.2-4.8 2.4-4.4 5.6z"/></svg><div><h3 data-en="Pick your flavors">בוחרים טעמים</h3><p data-en="Ten bagels in every box. Mix them however you like.">עשרה בייגלים בכל מארז. מערבבים איך שבא לכם.</p></div></div>
+          <div class="panel">
+            <div class="bhead">
+              <b data-en="Boxes">מארזים</b>
+              <div class="qty"><button type="button" id="minus" aria-label="מארז אחד פחות" data-en-aria="One box fewer">−</button><output id="qty">1</output><button type="button" id="plus" aria-label="עוד מארז" data-en-aria="One more box">+</button></div>
+              <span class="bcount" id="bcount" aria-live="polite">0/10</span>
+            </div>
+            <div class="slots" id="slots" aria-hidden="true"></div>
+            <div class="bhead"><button type="button" class="chip" id="bmix" data-en="Mix for me">תערבבו לי</button><button type="button" class="chip" id="bclear" data-en="Clear">ניקוי</button></div>
+            <div class="blist" id="blist"></div>
           </div>
         </div>
-        <div class="card grid2">
-          <label><span data-en="Full name">שם מלא</span><input id="name" name="name" autocomplete="name"></label>
-          <label><span data-en="Phone">טלפון</span><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr"></label>
-          <label class="full"><span data-en="Preferred day">יום מועדף</span><input id="day" name="day" type="date"></label>
-          <label class="full"><span data-en="Notes (optional)">הערות (לא חובה)</span><textarea id="notes" name="notes"></textarea></label>
+        <div class="step" data-s="1">
+          <div class="shead"><svg class="art dw" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 21s-6.5-5.6-6.5-10.6a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle pathLength="1" cx="12" cy="10.3" r="2.3"/></svg><div><h3 data-en="Delivery or pickup">משלוח או איסוף</h3><p data-en="We'll confirm the time with you after the order.">את השעה מתאמים איתכם אחרי ההזמנה.</p></div></div>
+          <div class="panel">
+            <div class="dch" role="radiogroup">
+              <label><input type="radio" name="dm" value="raanana" checked><svg class="art dw" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3.5 11 12 4l8.5 7"/><path pathLength="1" d="M5.5 9.5V20h13V9.5"/><path pathLength="1" d="M10 20v-5.5h4V20"/></svg><span data-en="Ra'anana">ברעננה</span><b>₪25</b><small data-en="To your door">עד הדלת</small></label>
+              <label><input type="radio" name="dm" value="out"><svg class="art dw" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M7 21 10 3"/><path pathLength="1" d="M17 21 14 3"/><path pathLength="1" d="M12 6v2.5M12 11.5V14M12 17v2.5"/></svg><span data-en="Outside Ra'anana">מחוץ לרעננה</span><b>₪35</b><small data-en="Nearby towns">לישובים בסביבה</small></label>
+              <label><input type="radio" name="dm" value="pickup"><svg class="art dw" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 8.5h13l-1 12h-11z"/><path pathLength="1" d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg><span data-en="Pickup">איסוף עצמי</span><b data-en="Free">חינם</b><small data-en="Simtat HaHashmona'im 5">סמטת החשמונאים 5</small></label>
+            </div>
+            <div class="grid2 addr" id="addrBox">
+              <label id="cityL" hidden><span data-en="City">עיר</span><input id="city" name="city" autocomplete="address-level2"></label>
+              <label class="full" id="addrL"><span data-en="Street, number, apartment">רחוב, מספר ודירה</span><input id="addr" name="addr" autocomplete="street-address"></label>
+            </div>
+          </div>
+        </div>
+        <div class="step" data-s="2">
+          <div class="shead"><svg class="art dw" viewBox="0 0 24 24" aria-hidden="true"><circle pathLength="1" cx="12" cy="8" r="3.8"/><path pathLength="1" d="M4.5 20.5c1.2-4 4.2-6 7.5-6s6.3 2 7.5 6"/></svg><div><h3 data-en="Your details">הפרטים שלכם</h3><p data-en="So we can confirm the order with you.">כדי שנוכל לאשר איתכם את ההזמנה.</p></div></div>
+          <div class="panel grid2">
+            <label><span data-en="Full name">שם מלא</span><input id="name" name="name" autocomplete="name"></label>
+            <label><span data-en="Phone">טלפון</span><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr"></label>
+            <label class="full"><span data-en="Preferred day">יום מועדף</span><input id="day" name="day" type="date"></label>
+            <label class="full"><span data-en="Notes (optional)">הערות (לא חובה)</span><textarea id="notes" name="notes"></textarea></label>
+          </div>
+        </div>
+        <div class="step" data-s="3">
+          <div id="revWrap">
+            <div class="shead"><svg class="art dw" viewBox="0 0 24 24" aria-hidden="true"><circle pathLength="1" cx="12" cy="12" r="9"/><path pathLength="1" d="M7.8 12.4l2.8 2.8 5.6-5.9"/></svg><div><h3 data-en="One last look">מבט אחרון</h3><p data-en="Check everything, then send.">בודקים שהכול נכון, ושולחים.</p></div></div>
+            <div class="panel rev" id="rev"></div>
+          </div>
+          <div class="panel done" id="done" hidden><svg class="art dw" viewBox="0 0 24 24" aria-hidden="true"><circle pathLength="1" cx="12" cy="12" r="9"/><path pathLength="1" d="M7.8 12.4l2.8 2.8 5.6-5.9"/></svg><h3 data-en="Order received">ההזמנה התקבלה</h3><p id="doneTxt"></p><button type="button" class="wa" id="again" data-en="New order">הזמנה חדשה</button></div>
+        </div>
+        <div class="nav2" id="nav2">
+          <button type="button" class="btn ghost" id="back" data-en="Back">חזרה</button>
+          <p class="err" id="err" role="alert"></p>
+          <button type="button" class="btn" id="next" data-en="Continue">המשך</button>
+          <button type="button" class="btn" id="place" hidden data-en="Send the order">שליחת ההזמנה</button>
         </div>
       </form>
-      <aside class="sum" aria-live="polite">
-        <img src="media/box-closed-s.webp" alt="" width="760" height="476" loading="lazy">
-        <dl>
-          <dt id="sBoxL">מארז × 1</dt><dd id="sBoxes">₪100</dd>
-          <dt id="sDelL">משלוח ברעננה</dt><dd id="sDel">₪25</dd>
-        </dl>
-        <div class="tl"><span data-en="Total">סה״כ</span><span class="tot" id="tot">₪125</span></div>
-        <button class="btn" id="place" type="button" aria-disabled="true"><span data-en="Place the order">שליחת ההזמנה</span></button>
-        <a class="wa" id="send" href="#order" target="_blank" rel="noopener" aria-disabled="true"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg><span data-en="or send it on WhatsApp">או לשלוח בוואטסאפ</span></a>
-        <p class="err" id="err" role="alert"></p>
-        <p class="hint" data-en="The order goes straight to us. We'll get back to you to confirm the time and payment.">ההזמנה מגיעה ישר אלינו. נחזור אליכם לאישור שעה ותשלום.</p>
-        <div class="done" id="done" hidden><b data-en="Order received">ההזמנה התקבלה</b><p id="doneTxt"></p><button type="button" class="wa" id="again" data-en="New order">הזמנה חדשה</button></div>
+      <aside class="side" aria-live="polite">
+        <img id="sideBox" src="media/box-closed-s.webp" alt="" width="760" height="476" loading="lazy">
+        <div class="sum">
+          <dl>
+            <dt id="sBoxL">מארז × 1</dt><dd id="sBoxes">₪100</dd>
+            <dt id="sDelL">משלוח ברעננה</dt><dd id="sDel">₪25</dd>
+          </dl>
+          <div class="tl"><span data-en="Total">סה״כ</span><span class="tot" id="tot">₪125</span></div>
+        </div>
       </aside>
     </div>
   </div>
@@ -426,13 +513,15 @@ function drawBuild(){const he=L==='he',t=total(),n=need10();
  $('#slots').innerHTML=Array.from({length:n},(_,i)=>{const k=order[i];return k?`<i class="${i>=prevN?'on':''}" style="background-image:url(${IMG[k+'_s']})"></i>`:'<i></i>'}).join('');prevN=order.length;
  const b=$('#bcount');b.textContent=`${t}/${n}`;b.classList.toggle('full',t===n);
  $('#plus').disabled=q>=20;$('#minus').disabled=q<=1;update()}
+const bump=()=>{const i=$('#sideBox');i.classList.add('bump');setTimeout(()=>i.classList.remove('bump'),300)};
 $('#blist').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,d=+b.dataset.d;
- if(d>0&&total()<need10()){cnt[k]++;order.push(k)}else if(d<0&&cnt[k]>0){cnt[k]--;order.splice(order.lastIndexOf(k),1)}drawBuild()});
-$('#bmix').onclick=()=>{mixFill();drawBuild()};$('#bclear').onclick=()=>{FL.forEach(f=>cnt[f[0]]=0);order.length=0;drawBuild()};
-$('#plus').onclick=()=>{q=Math.min(20,q+1);drawBuild()};$('#minus').onclick=()=>{q=Math.max(1,q-1);trim();drawBuild()};
+ if(d>0&&total()<need10()){cnt[k]++;order.push(k);bump()}else if(d<0&&cnt[k]>0){cnt[k]--;order.splice(order.lastIndexOf(k),1)}drawBuild()});
+$('#bmix').onclick=()=>{mixFill();drawBuild();bump()};$('#bclear').onclick=()=>{FL.forEach(f=>cnt[f[0]]=0);order.length=0;drawBuild()};
+$('#plus').onclick=()=>{q=Math.min(20,q+1);drawBuild();bump()};$('#minus').onclick=()=>{q=Math.max(1,q-1);trim();drawBuild()};
 
 const dm=()=>($('input[name=dm]:checked')||{}).value||'raanana';
-function showAddr(){const m=dm();$('#addrBox').hidden=m==='pickup';$('#cityL').hidden=m!=='out';update()}
+function showAddr(){const m=dm();$('#addrBox').hidden=m==='pickup';$('#cityL').hidden=m!=='out';
+ $$('.dch label').forEach(l=>{const on=l.querySelector('input').checked,a=l.querySelector('.art');if(on&&!a.classList.contains('drawn')){a.classList.add('drawn')}else if(!on)a.classList.remove('drawn')});update()}
 $$('input[name=dm]').forEach(r=>r.addEventListener('change',showAddr));
 
 function render(){const he=L==='he';
@@ -441,7 +530,7 @@ function render(){const he=L==='he';
  const ks=['sesame','poppy','every','plain','grain','onion'];
  $('#tick').innerHTML=[...words,...words,...words,...words].map((w,i)=>`<span>${w}</span><img src="${IMG[ks[i%6]+'_s']}" alt="" width="38" height="38">`).join('');
  $$('.lbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L?'true':'false'));
- fitRing();drawBuild()}
+ fitRing();drawBuild();if(typeof S!=='undefined'&&S===3)review()}
 
 function setLang(l){L=l;const he=l==='he';document.documentElement.lang=l;document.documentElement.dir=he?'rtl':'ltr';
  $$('[data-en]').forEach(e=>{if(e.dataset.he===undefined)e.dataset.he=e.innerHTML;e.innerHTML=he?e.dataset.he:e.dataset.en});
@@ -456,45 +545,65 @@ $$('.lbtn').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
 /* reveal once; sticky order button on phones; no scroll listeners at all */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
 $$('.rv').forEach(e=>io.observe(e));
+new IntersectionObserver(([e],o)=>{if(e.isIntersecting){$('#flow').classList.add('in');o.disconnect()}},{threshold:.25}).observe($('#flow'));
 let heroOn=true,orderOn=false;const cta=$('#cta');const ctaU=()=>cta.classList.toggle('on',!heroOn&&!orderOn);
 new IntersectionObserver(([e])=>{heroOn=e.isIntersecting;ctaU()}).observe($('#top'));
 new IntersectionObserver(([e])=>{orderOn=e.isIntersecting;ctaU()},{threshold:.02}).observe($('#order'));
 
-/* order */
+/* order: four steps; each one has to be complete before the next */
 const WA='';// the bakery's WhatsApp number, e.g. 9725XXXXXXXX; empty lets the customer pick the chat
+let S=0,maxS=0;
 const flavText=he=>FL.filter(f=>cnt[f[0]]).map(f=>`${he?f[1]:f[2]} ×${cnt[f[0]]}`).join(', ');
-function problem(){const he=L==='he',m=dm(),n=$('#name').value.trim(),ph=$('#phone').value.replace(/\D/g,'');
- if(total()!==need10())return he?`חסרים עוד ${need10()-total()} בייגלים במארז`:`Pick ${need10()-total()} more bagels`;
- if(m!=='pickup'&&!$('#addr').value.trim())return he?'צריך כתובת למשלוח':'Add a delivery address';
- if(m==='out'&&!$('#city').value.trim())return he?'צריך עיר למשלוח':'Add the city';
- if(n.length<2||ph.length<9)return he?'צריך שם וטלפון':'Add your name and phone';
+function stepProblem(s){const he=L==='he',m=dm();
+ if(s===0&&total()!==need10())return he?`חסרים עוד ${need10()-total()} בייגלים`:`Pick ${need10()-total()} more bagels`;
+ if(s===1&&m!=='pickup'&&!$('#addr').value.trim())return he?'צריך כתובת למשלוח':'Add a delivery address';
+ if(s===1&&m==='out'&&!$('#city').value.trim())return he?'צריך עיר למשלוח':'Add the city';
+ if(s===2&&($('#name').value.trim().length<2||$('#phone').value.replace(/\D/g,'').length<9))return he?'צריך שם וטלפון':'Add your name and phone';
  return ''}
-function update(){const he=L==='he',m=dm(),fee=DEL[m].fee,n=$('#name').value.trim(),ph=$('#phone').value.trim(),dy=$('#day').value,no=$('#notes').value.trim();
- $('#sBoxL').textContent=(he?'מארז':'Box')+` × ${q}`;$('#sBoxes').textContent='₪'+q*100;
- $('#sDelL').textContent=he?DEL[m].he:DEL[m].en;$('#sDel').textContent=fee?'₪'+fee:(he?'ללא':'—');
- $('#tot').textContent='₪'+(q*100+fee);
- const bad=problem();$('#place').setAttribute('aria-disabled',bad?'true':'false');$('#send').setAttribute('aria-disabled',bad?'true':'false');
+const problem=()=>[0,1,2].map(stepProblem).find(Boolean)||'';
+function go(n,fromNav){if(n>S){for(let s=S;s<n;s++){const p=stepProblem(s);if(p){$('#err').textContent=p;return}}}
+ const back=n<S;S=n;maxS=Math.max(maxS,S);
+ $$('.step').forEach(el=>{const on=+el.dataset.s===S;el.classList.toggle('on',on);el.classList.toggle('back',on&&back);if(on){el.querySelectorAll('.shead .dw').forEach(d=>{d.classList.remove('drawn');void d.offsetWidth;d.classList.add('drawn')})}});
+ $$('#prog li').forEach(li=>{const i=+li.dataset.s;li.classList.toggle('cur',i===S);li.classList.toggle('ok',i<S);li.querySelector('button').disabled=i>maxS;li.classList.toggle('drawn',i<=S)});
+ $('#pline').style.strokeDashoffset=String(1-S/3);
+ $('#back').style.visibility=S?'visible':'hidden';$('#next').hidden=S===3;$('#place').hidden=S!==3;$('#err').textContent='';
+ if(S===3)review();if(S===1)showAddr();
+ if(fromNav!==false){const t=$('#order').getBoundingClientRect().top;if(t<-40)$('#prog').scrollIntoView({behavior:'smooth',block:'start'})}}
+$('#next').onclick=()=>go(S+1);$('#back').onclick=()=>go(Math.max(0,S-1));
+$$('#prog li').forEach(li=>li.querySelector('button').onclick=()=>{const i=+li.dataset.s;if(i<=maxS||i===S+1)go(i)});
+function review(){const he=L==='he',m=dm(),fee=DEL[m].fee;
+ const where=m==='pickup'?PICKUP[L]:[$('#addr').value.trim(),m==='out'?$('#city').value.trim():(he?'רעננה':'Ra\'anana')].filter(Boolean).join(', ');
+ const E=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ $('#rev').innerHTML=`<div class="rrow"><h4>${he?'המארז':'The box'}</h4><div><b>${q} ${he?(q===1?'מארז':'מארזים'):(q===1?'box':'boxes')}</b> · ${q*10} ${he?'בייגל + גבינה':'bagels + cream cheese'}<div class="rfl" style="margin-top:8px">${FL.filter(f=>cnt[f[0]]).map(f=>`<span><img src="${IMG[f[0]+'_s']}" alt="" width="28" height="28">${he?f[1]:f[2]} ×${cnt[f[0]]}</span>`).join('')}</div></div><button type="button" class="edit" data-go="0">${he?'שינוי':'Edit'}</button></div>
+  <div class="rrow"><h4>${he?DEL[m].he:DEL[m].en}</h4><div>${E(where)}${fee?` · ₪${fee}`:''}</div><button type="button" class="edit" data-go="1">${he?'שינוי':'Edit'}</button></div>
+  <div class="rrow"><h4>${he?'פרטים':'Details'}</h4><div>${E($('#name').value.trim())} · <span dir="ltr">${E($('#phone').value.trim())}</span>${$('#day').value?` · ${$('#day').value.split('-').reverse().join('.')}`:''}${$('#notes').value.trim()?`<br>${E($('#notes').value.trim())}`:''}</div><button type="button" class="edit" data-go="2">${he?'שינוי':'Edit'}</button></div>
+  <div class="rrow"><h4>${he?'סה״כ':'Total'}</h4><div><b style="font:900 30px Rubik,sans-serif">₪${q*100+fee}</b><div style="margin-top:10px"><a class="wa" id="send" target="_blank" rel="noopener" href="${waLink()}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>${he?'או לשלוח בוואטסאפ':'or send on WhatsApp'}</a></div></div></div>`;
+ $$('#rev .edit').forEach(b=>b.onclick=()=>go(+b.dataset.go))}
+function waLink(){const he=L==='he',m=dm(),fee=DEL[m].fee,dy=$('#day').value,no=$('#notes').value.trim();
  const where=m==='pickup'?(he?'איסוף עצמי: ':'Pickup: ')+PICKUP[L]:(he?'כתובת: ':'Address: ')+[$('#addr').value.trim(),m==='out'?$('#city').value.trim():(he?'רעננה':'Ra\'anana')].filter(Boolean).join(', ');
- const lines=he?['שלום R בייגל, אני רוצה להזמין:',`${q} ${q===1?'מארז':'מארזים'} (${q*10} בייגל + ${q} גבינה)`,`טעמים: ${flavText(true)}`,`${DEL[m].he}${fee?' ₪'+fee:''}`,`סה״כ: ₪${q*100+fee}`,`שם: ${n}`,`טלפון: ${ph}`,where,dy&&`יום מועדף: ${dy.split('-').reverse().join('.')}`,no&&`הערות: ${no}`]
-  :['Hi R Bagel, I\'d like to order:',`${q} box${q>1?'es':''} (${q*10} bagels + ${q} cream cheese)`,`Flavors: ${flavText(false)}`,`${DEL[m].en}${fee?' ₪'+fee:''}`,`Total: ₪${q*100+fee}`,`Name: ${n}`,`Phone: ${ph}`,where,dy&&`Preferred day: ${dy}`,no&&`Notes: ${no}`];
- $('#send').href=`https://wa.me/${WA}?text=${encodeURIComponent(lines.filter(Boolean).join('\n'))}`;$('#err').textContent=''}
+ const lines=he?['שלום R בייגל, אני רוצה להזמין:',`${q} ${q===1?'מארז':'מארזים'} (${q*10} בייגל + ${q} גבינה)`,`טעמים: ${flavText(true)}`,`${DEL[m].he}${fee?' ₪'+fee:''}`,`סה״כ: ₪${q*100+fee}`,`שם: ${$('#name').value.trim()}`,`טלפון: ${$('#phone').value.trim()}`,where,dy&&`יום מועדף: ${dy.split('-').reverse().join('.')}`,no&&`הערות: ${no}`]
+  :['Hi R Bagel, I\'d like to order:',`${q} box${q>1?'es':''} (${q*10} bagels + ${q} cream cheese)`,`Flavors: ${flavText(false)}`,`${DEL[m].en}${fee?' ₪'+fee:''}`,`Total: ₪${q*100+fee}`,`Name: ${$('#name').value.trim()}`,`Phone: ${$('#phone').value.trim()}`,where,dy&&`Preferred day: ${dy}`,no&&`Notes: ${no}`];
+ return `https://wa.me/${WA}?text=${encodeURIComponent(lines.filter(Boolean).join('\n'))}`}
+function update(){const he=L==='he',m=dm(),fee=DEL[m].fee;
+ $('#sBoxL').textContent=(he?'מארז':'Box')+` × ${q}`;$('#sBoxes').textContent='₪'+q*100;
+ $('#sDelL').textContent=he?DEL[m].he:DEL[m].en;$('#sDel').textContent=fee?'₪'+fee:(he?'חינם':'Free');
+ $('#tot').textContent='₪'+(q*100+fee);
+ $('#next').setAttribute('aria-disabled',stepProblem(S)?'true':'false');$('#err').textContent=''}
 $('#f').addEventListener('input',update);$('#f').addEventListener('submit',e=>e.preventDefault());
-const say=()=>{$('#err').textContent=problem()};
-$('#place').addEventListener('click',async()=>{const b=$('#place');if(problem())return say();
+$('#place').addEventListener('click',async()=>{const b=$('#place'),bad=problem();if(bad){$('#err').textContent=bad;return}
  const body={name:$('#name').value.trim(),phone:$('#phone').value.trim(),boxes:q,flavors:{...cnt},delivery:dm(),city:$('#city').value.trim(),addr:$('#addr').value.trim(),day:$('#day').value,notes:$('#notes').value.trim(),lang:L};
- b.classList.add('busy');$('#err').textContent='';
+ b.classList.add('busy');b.setAttribute('aria-busy','true');$('#err').textContent='';
  try{const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'x');
   $('#doneTxt').textContent=L==='he'?`מספר הזמנה ${j.id}, סה״כ ₪${j.total}. נחזור אליכם בקרוב לאישור שעה ותשלום.`:`Order ${j.id}, total ₪${j.total}. We'll get back to you soon to confirm the time and payment.`;
-  $('#done').hidden=false;b.hidden=true;$('#send').hidden=true;$('.sum .hint').hidden=true}
+  $('#revWrap').hidden=true;$('#done').hidden=false;$('#nav2').hidden=true;const a=$('#done .dw');a.classList.remove('drawn');void a.offsetWidth;a.classList.add('drawn')}
  catch{$('#err').textContent=L==='he'?'ההזמנה לא נשלחה. נסו שוב, או שלחו בוואטסאפ.':'The order didn\'t go through. Try again, or send it on WhatsApp.'}
- finally{b.classList.remove('busy')}});
-$('#again').addEventListener('click',()=>{$('#f').reset();q=1;mixFill();showAddr();drawBuild();$('#done').hidden=true;$('#place').hidden=false;$('#send').hidden=false;$('.sum .hint').hidden=false;update()});
-$('#send').addEventListener('click',e=>{if(problem()){e.preventDefault();say()}});
+ finally{b.classList.remove('busy');b.removeAttribute('aria-busy')}});
+$('#again').addEventListener('click',()=>{$('#f').reset();q=1;mixFill();$('#revWrap').hidden=false;$('#done').hidden=true;$('#nav2').hidden=false;maxS=0;drawBuild();go(0)});
 {const d=new Date();d.setDate(d.getDate()+1);const p=x=>String(x).padStart(2,'0');$('#day').min=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
 
 mixFill();
 let saved='he';try{saved=localStorage.getItem('rb-lang')||'he'}catch{}
-setLang(saved==='en'?'en':'he');showAddr();
+setLang(saved==='en'?'en':'he');showAddr();go(0,false);
 document.fonts&&document.fonts.ready.then(fitRing);
 }
 </script>
