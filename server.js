@@ -3,7 +3,9 @@
 // first order sends ORDER_EMAIL a one-time confirmation link). Orders are also kept in DATA_DIR/orders.jsonl.
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const PORT = process.env.PORT || 3000, TO = process.env.ORDER_EMAIL || '', DATA = process.env.DATA_DIR || '';
-const page = fs.readFileSync(path.join(__dirname, 'index.html'));
+const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const files = { '/og.jpg': 'image/jpeg', '/favicon.png': 'image/png', '/apple-touch-icon.png': 'image/png', '/icon.png': 'image/png' };
+const cache = Object.fromEntries(Object.keys(files).map(f => [f, fs.readFileSync(path.join(__dirname, f.slice(1)))]));
 const hits = new Map();
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -42,7 +44,13 @@ http.createServer(async (req, res) => {
     catch (e) { console.error('mail', o.id, e.message); send(502, '{"ok":false,"error":"mail"}') }
     return;
   }
-  if (req.method === 'GET' && (req.url === '/' || req.url.startsWith('/?'))) return send(200, page, 'text/html; charset=utf-8');
+  if (req.method === 'GET' && (req.url === '/' || req.url.startsWith('/?'))) {
+    // link previews (WhatsApp etc.) need absolute addresses: use the address the site was reached at
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').replace(/[^a-z0-9.:-]/gi, '');
+    return send(200, page.replaceAll('__ORIGIN__', 'https://' + host), 'text/html; charset=utf-8');
+  }
+  const u = req.url.split('?')[0];
+  if (req.method === 'GET' && cache[u]) { res.writeHead(200, { 'content-type': files[u], 'cache-control': 'public, max-age=86400' }); return res.end(cache[u]) }
   if (req.method === 'GET' && req.url === '/health') return send(200, '{"ok":true}');
   send(404, 'Not found', 'text/plain');
 }).listen(PORT, () => console.log('R Bagel on', PORT));
