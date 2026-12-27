@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useApp, api, money, go, useLoc, A, Ic, Btn, Field, Empty, useQuote, Sheet } from './core.jsx';
-import { Shell } from './shell.jsx'; import { Goal, PhoneAlerts } from './unit.jsx'; import { BaseSelect, CartLines, Sums, Grid, Card } from './shop.jsx';
+import { Shell } from './shell.jsx'; import { Goal, PhoneAlerts } from './unit.jsx'; import { BaseSelect, CartLines, Sums, Grid, Card, Tabs } from './shop.jsx';
 const SV = [['regular', 'סדיר', 'Mandatory service'], ['career', 'קבע', 'Career'], ['reserve', 'מילואים', 'Reserves'], ['national', 'שירות לאומי', 'National service']];
 export const ST = { new: ['התקבלה', 'Received'], packing: ['באריזה', 'Packing'], ready: ['מוכנה ליציאה', 'Ready to ship'], out: ['בדרך', 'On the way'], delivered: ['נמסרה', 'Delivered'], cancelled: ['בוטלה', 'Cancelled'] };
 export function Join() {
@@ -32,7 +32,7 @@ const SAYS = { new: ['קיבלנו את ההזמנה', 'We have your order'], pa
 export function Mine({ p }) {
   const { L, user, count, setCartOpen } = useApp(), order = p[0] === 'order', tab = order || p[1] === 'orders' ? '' : p[1] || '';
   useEffect(() => { document.title = L('האזור שלי | חייל אאוטלט', 'My area | Hayal Outlet') }, [L]);
-  return <Shell home="/me" name={L('האזור שלי', 'My area')} on={tab} items={[['', 'box', L('ההזמנות שלי', 'My orders'), '/me'], ['favs', 'heart', L('שמורים', 'Saved'), '/me/favs'], ['news', 'bell', L('עדכונים', 'Updates'), '/me/news', user?.unread], ['details', 'user', L('הפרטים שלי', 'My details'), '/me/details']]} end={<><button className="cartbtn" onClick={() => setCartOpen(true)}><span className="dotwrap"><Ic n="bag" />{count > 0 && <i>{count}</i>}</span><span className="hide-m">{L('הסל', 'Cart')}</span></button><A to="/shop" className="toshop">{L('חזרה לחנות', 'Back to the shop')}</A></>}>{order ? <Order num={p[1]} /> : <Me tab={tab} />}</Shell>;
+  return <Shell home="/me" tabs={<Tabs />} name={L('האזור שלי', 'My area')} on={tab} items={[['', 'box', L('ההזמנות שלי', 'My orders'), '/me'], ['favs', 'heart', L('שמורים', 'Saved'), '/me/favs'], ['news', 'bell', L('עדכונים', 'Updates'), '/me/news', user?.unread], ['details', 'user', L('הפרטים שלי', 'My details'), '/me/details']]} end={<><button className="cartbtn" onClick={() => setCartOpen(true)}><span className="dotwrap"><Ic n="bag" />{count > 0 && <i>{count}</i>}</span><span className="hide-m">{L('הסל', 'Cart')}</span></button><A to="/shop" className="toshop">{L('חזרה לחנות', 'Back to the shop')}</A></>}>{order ? <Order num={p[1]} /> : <Me tab={tab} />}</Shell>;
 }
 export function Order({ num }) {
   const { L, N, S, date, color, say, load, user } = useApp(), [paying, setPaying] = useState(false), { q } = useLoc(), [o, set] = useState(null), [err, setErr] = useState(''), [ask, setAsk] = useState(false), get = () => api('/orders/' + num).then(set).catch(e => setErr(e.message)); useEffect(() => { if (user === null) go('/join?next=/order/' + num, true); if (!user) return; get(); const t = setInterval(get, 20000); return () => clearInterval(t) }, [num, !!user, user === null]);

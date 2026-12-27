@@ -1,10 +1,12 @@
 // Order emails. The admin decides who gets them; every email is queued, retried and logged. Sent through Brevo's HTTPS API.
-import { db, all, one, run, J, COLORS } from './db.js'; import { secret, setSecret } from './secrets.js'; import { T, inLang } from './lang.js';
+import { db, all, one, run, J, COLORS, mac } from './db.js'; import { secret, setSecret } from './secrets.js'; import { T, inLang } from './lang.js'; import { shipFacts, labelPdf } from './label.js';
 db.exec(`CREATE TABLE IF NOT EXISTS mailto(id INTEGER PRIMARY KEY, name TEXT DEFAULT '', email TEXT NOT NULL, area_id INTEGER, lang TEXT DEFAULT 'he', on_new INTEGER DEFAULT 1, on_paid INTEGER DEFAULT 1, on_cancel INTEGER DEFAULT 1, active INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS mails(id INTEGER PRIMARY KEY, num TEXT, kind TEXT, email TEXT, lang TEXT, state TEXT DEFAULT 'wait', tries INTEGER DEFAULT 0, next INTEGER DEFAULT 0, error TEXT DEFAULT '', at INTEGER);`);
+// An outside seller gets their own email for each order with their items: what to pack, who it goes to, and the shipping label.
+for (const [t, c, d] of [['mails', 'seller_id', 'INTEGER'], ['sellers', 'email', "TEXT DEFAULT ''"], ['sellers', 'mail_on', 'INTEGER DEFAULT 1']]) if (!db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`);
 const API = process.env.BREVO_URL || 'https://api.brevo.com/v3', KEY = () => process.env.BREVO_API_KEY || secret('mail_key'), FROM = () => process.env.MAIL_FROM || secret('mail_from');
 export const mailReady = () => !!(KEY() && FROM());
-const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-zA-Z]{2,}$/;
+export const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-zA-Z]{2,}$/;
 const call = async (path, body, key = KEY()) => { const r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: { accept: 'application/json', 'api-key': key, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000) }); let j = {}; try { j = await r.json() } catch { } if (!r.ok) throw Object.assign(Error(j.message || 'HTTP ' + r.status), { status: r.status }); return j };
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ils = a => '₪' + (a % 100 ? (a / 100).toFixed(2) : a / 100), ltr = t => `<span dir="ltr" style="unicode-bidi:isolate">${esc(t)}</span>`;
@@ -34,24 +36,53 @@ export const render = (o, kind, lang, site) => inLang(lang, () => {
   return { subject: `${f.title} ${o.num} | ${f.dest} | ${f.total}`.replace(/[\r\n]+/g, ' '), html, text };
 });
 
+export const labelKey = (num, sid) => mac(`label:${num}:${sid}`).slice(0, 32);
+export const labelUrl = (num, sid, site) => `${site}/api/seller/label/${encodeURIComponent(num)}?s=${sid}&k=${labelKey(num, sid)}`;
+// Seller emails: one "to ship" per seller and order, once the order can be packed (a card order only after it is paid), and a "cancelled" only if the first one went out.
+function mailSellers(num, kind) {
+  const o = one('SELECT * FROM orders WHERE num=?', num); if (!o) return;
+  const vs = all("SELECT DISTINCT v.* FROM order_items i JOIN sellers v ON v.id=i.seller_id WHERE i.order_id=? AND v.status='approved' AND v.mail_on=1 AND v.email<>''", o.id);
+  for (const v of vs) {
+    const had = one("SELECT id,state FROM mails WHERE num=? AND kind='seller_new' AND seller_id=? ORDER BY id LIMIT 1", num, v.id);
+    if (kind === 'cancel') { if (!had) continue; if (had.state === 'wait') { run("UPDATE mails SET state='fail',error='ההזמנה בוטלה לפני שהמייל יצא' WHERE id=?", had.id); continue } if (!one("SELECT 1 x FROM mails WHERE num=? AND kind='seller_cancel' AND seller_id=?", num, v.id)) run("INSERT INTO mails(num,kind,email,lang,seller_id,at) VALUES(?,'seller_cancel',?,'he',?,?)", num, v.email, v.id, Date.now()); continue }
+    if (had || o.status === 'cancelled' || (o.pay === 'card' && !o.paid)) continue;
+    run("INSERT INTO mails(num,kind,email,lang,seller_id,at) VALUES(?,'seller_new',?,'he',?,?)", num, v.email, v.id, Date.now());
+  }
+}
+export const renderSeller = (o, sid, kind, site) => inLang('he', () => {
+  const f = shipFacts(o, sid), stop = kind === 'seller_cancel', link = labelUrl(o.num, sid, site), area = `${site}/seller/orders`, td = 'padding:9px 0;border-bottom:1px solid #e4e8da;vertical-align:top;font-size:16px;';
+  const title = stop ? 'הזמנה בוטלה' : kind === 'seller_test' ? 'מייל לדוגמה: הזמנה חדשה' : 'הזמנה חדשה לשליחה', lead = stop ? 'לא לשלוח את החבילה. אם כבר יצאה, צריך לעדכן אותנו.' : 'לארוז את הפריטים, להדביק את המדבקה המצורפת על החבילה ולמסור לשליח.';
+  const rows = [['שם', f.name], ['טלפון', f.phone, 'tel'], f.unit && ['יחידה', f.unit], ['איך זה נמסר', f.how], ['לאן', f.dest], f.eta && ['להגיע עד', new Date(f.eta).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'numeric' })], f.notes && ['הערה מהלקוח', f.notes]].filter(Boolean);
+  const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)} ${o.num}</title></head><body style="margin:0;background:#f3f5ee;font-family:Arial,Helvetica,sans-serif;color:#232b1a"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5ee"><tr><td align="center" style="padding:20px 10px"><table role="presentation" dir="rtl" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #d9dfcc;text-align:right">
+<tr><td style="background:#39431f;color:#ffffff;padding:20px 24px"><div style="font-size:15px">חייל אאוטלט · ${esc(f.seller.business || '')}</div><div style="font-size:26px;font-weight:bold;padding-top:4px">${esc(title)} ${ltr(o.num)}</div><div style="font-size:15px;padding-top:4px">${esc(when(o.created_at))}</div></td></tr>
+<tr><td style="padding:14px 24px;font-size:16px;font-weight:bold;background:${stop ? '#fbe7ec' : '#e9f3de'};color:${stop ? '#8f1839' : '#2f5212'}">${esc(lead)}</td></tr>
+<tr><td style="padding:20px 24px 6px"><div style="font-size:19px;font-weight:bold;padding-bottom:6px">לארוז: ${f.n} ${f.n === 1 ? 'פריט' : 'פריטים'}</div><table width="100%" cellpadding="0" cellspacing="0">${f.items.map(i => `<tr><td style="${td}"><b>${esc(i.he)}</b><br><span style="color:#5b6550;font-size:15px">${esc([i.opt, i.sku].filter(Boolean).join(', '))}</span></td><td style="${td}width:56px;text-align:center;font-size:19px;font-weight:bold">${ltr('× ' + i.qty)}</td><td style="${td}width:80px;text-align:left">${ltr(ils(i.price * i.qty))}</td></tr>`).join('')}<tr><td style="padding:8px 0;font-size:17px;font-weight:bold" colspan="2">סך המכירה שלכם בהזמנה</td><td style="padding:8px 0;font-size:17px;font-weight:bold;text-align:left">${ltr(ils(f.sales))}</td></tr></table></td></tr>
+<tr><td style="padding:16px 24px 6px;border-top:6px solid #f3f5ee"><div style="font-size:19px;font-weight:bold;padding-bottom:6px">למי ולאן</div><table width="100%" cellpadding="0" cellspacing="0">${rows.map(r => `<tr><td style="${td}width:130px;color:#5b6550">${esc(r[0])}</td><td style="${td}font-weight:bold">${r[2] === 'tel' ? `<a href="tel:${esc(r[1])}" style="color:#8f1839">${ltr(r[1])}</a>` : esc(r[1])}</td></tr>`).join('')}</table></td></tr>
+${stop ? '' : `<tr><td style="padding:20px 24px 6px"><a href="${esc(link)}" style="display:inline-block;background:#b3224a;color:#ffffff;text-decoration:none;font-size:17px;font-weight:bold;padding:13px 26px;border-radius:6px">הורדת מדבקת המשלוח</a><div style="font-size:14px;color:#5b6550;padding-top:8px">המדבקה מצורפת גם למייל כקובץ PDF, בגודל 10 על 15 ס״מ. מדפיסים ומדביקים על החבילה.</div></td></tr>`}
+<tr><td style="padding:14px 24px 26px"><a href="${esc(area)}" style="color:#39431f;font-size:16px;font-weight:bold">כל ההזמנות באזור המוכר</a><div style="font-size:14px;color:#5b6550;padding-top:6px">התשלום מהלקוח מטופל על ידי חייל אאוטלט.</div></td></tr></table><div style="font-size:13px;color:#5b6550;padding-top:12px">המייל כולל פרטים אישיים של לקוח. משתמשים בהם רק למשלוח הזה ולא מעבירים הלאה.</div></td></tr></table></body></html>`;
+  const text = [`${title} ${o.num}`, when(o.created_at), lead, '', ...f.items.map(i => `${i.qty} × ${i.he}${i.opt ? ' (' + i.opt + ')' : ''} ${ils(i.price * i.qty)}`), '', ...rows.map(r => `${r[0]}: ${r[1]}`), '', stop ? '' : 'מדבקת המשלוח: ' + link, area].join('\n');
+  return { subject: `${title} ${o.num} | ${f.dest} | ${f.n} ${f.n === 1 ? 'פריט' : 'פריטים'}`.replace(/[\r\n]+/g, ' '), html, text };
+});
 const FLAG = { new: 'on_new', paid: 'on_paid', courier: 'on_paid', cancel: 'on_cancel' };
 export function mailOrder(num, kind) {
-  if (!mailReady()) return 0; const o = one('SELECT area_id FROM orders WHERE num=?', num); if (!o) return 0;
-  const to = all(`SELECT * FROM mailto WHERE active=1 AND ${FLAG[kind]}=1 AND (area_id IS NULL OR area_id=?)`, o.area_id ?? 0); for (const m of to) run('INSERT INTO mails(num,kind,email,lang,at) VALUES(?,?,?,?,?)', num, kind, m.email, m.lang, Date.now()); if (to.length) setImmediate(work); return to.length;
+  if (!mailReady()) return 0; const o = one('SELECT area_id FROM orders WHERE num=?', num); if (!o) return 0; try { mailSellers(num, kind) } catch (e) { console.error('seller mail', num, e.message) }
+  const to = all(`SELECT * FROM mailto WHERE active=1 AND ${FLAG[kind]}=1 AND (area_id IS NULL OR area_id=?)`, o.area_id ?? 0); for (const m of to) run('INSERT INTO mails(num,kind,email,lang,at) VALUES(?,?,?,?,?)', num, kind, m.email, m.lang, Date.now()); setImmediate(work); return to.length;
 }
-const send = (to, m) => call('/smtp/email', { sender: { name: 'חייל אאוטלט', email: FROM() }, to: [{ email: to }], subject: m.subject, htmlContent: m.html, textContent: m.text });
+export const send = (to, m, files) => call('/smtp/email', { sender: { name: 'חייל אאוטלט', email: FROM() }, to: [{ email: to }], subject: m.subject, htmlContent: m.html, textContent: m.text, ...(files?.length ? { attachment: files.map(f => ({ name: f.name, content: f.buf.toString('base64') })) } : {}) });
+const sellerSend = async (m, o) => { const files = m.kind === 'seller_new' ? [{ name: `label-${o.num}.pdf`, buf: await labelPdf(o, m.seller_id) }] : []; await send(m.email, renderSeller(o, m.seller_id, m.kind, site()), files) };
 let site = () => '', busy = false;
 async function work() {
   if (busy || !mailReady()) return; busy = true;
   try { for (const m of all("SELECT * FROM mails WHERE state='wait' AND next<=? ORDER BY id LIMIT 40", Date.now())) {
     const o = one('SELECT * FROM orders WHERE num=?', m.num); if (!o) { run("UPDATE mails SET state='fail',error='order not found' WHERE id=?", m.id); continue }
-    try { await send(m.email, render(o, m.kind, m.lang, site())); run("UPDATE mails SET state='sent',error='',tries=tries+1,at=? WHERE id=?", Date.now(), m.id) }
+    try { if (m.seller_id) await sellerSend(m, o); else await send(m.email, render(o, m.kind, m.lang, site())); run("UPDATE mails SET state='sent',error='',tries=tries+1,at=? WHERE id=?", Date.now(), m.id) }
     catch (e) { const n = m.tries + 1, stop = n >= 6; console.error('mail', m.num, e.message); run('UPDATE mails SET state=?,tries=?,next=?,error=? WHERE id=?', stop ? 'fail' : 'wait', n, Date.now() + 6e4 * 3 ** (n - 1), String(e.message).slice(0, 200), m.id); if (stop) failed(m) }
   } } finally { busy = false }
 }
 let failed = () => { };
 setInterval(() => work().catch(e => console.error(e)), 6e4).unref();
 
+export const siteOf = () => site();
 export function mail({ A, w, bad, str, SITE, push }) {
   site = SITE; failed = m => push('mail', () => T(`המייל על הזמנה ${m.num} ל־${m.email} לא נשלח`, `The email about order ${m.num} to ${m.email} was not sent`), '/admin/connect');
   A.get('/mail', w(() => ({ ready: mailReady(), from: FROM(), locked: !!process.env.BREVO_API_KEY, to: all('SELECT * FROM mailto ORDER BY id'), areas: all('SELECT id,he,en FROM areas ORDER BY id'), log: all('SELECT id,num,kind,email,state,tries,error,at FROM mails ORDER BY id DESC LIMIT 50') })));

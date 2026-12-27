@@ -40,3 +40,5 @@ export const banner = (key, title, sub) => cached('b-' + crypto.createHash('sha1
   const [s, lines] = fit(DISP, title, 600, 3, 132, 72); let y = 110 + s * .72, b = `<rect width="1200" height="630" fill="#b3224a"/>`; for (const l of lines) { b += draw(DISP, l, 1140, y, s, '#fff'); y += s * .92 } for (const l of wrap(TXT, sub, 32, 580, 3)) { b += draw(TXT, l, 1140, y + 6, 32, '#ffe3ea'); y += 44 }
   const bag = await sharp(path.resolve('public/img/hero-bag.webp')).resize(520, 630, { fit: 'cover', position: 'centre' }).toBuffer(); return sharp(svg(1200, 630, b)).composite([{ input: bag, left: 0, top: 0 }, { input: Buffer.from(LOGO(104)), left: 546, top: 496 }]).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
 });
+// The text tools, for the shipping label.
+export { draw, width, wrap, visual, TXT, DISP, LOGO };
