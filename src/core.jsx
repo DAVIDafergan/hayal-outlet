@@ -57,9 +57,15 @@ export function Provider({ children }) {
 }
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The product hops out of its picture, arcs over and drops into the cart, which gives under it. Resolves when it lands.
 export function fly(img) {
-  const to = [...document.querySelectorAll('.cartbtn .dotwrap, .tabs button .dotwrap')].find(e => e.offsetParent !== null && e.getBoundingClientRect().width); if (!img || !to || calm()) return;
-  const a = img.getBoundingClientRect(), b = to.getBoundingClientRect(), c = img.cloneNode(); Object.assign(c.style, { position: 'fixed', left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px', zIndex: 80, pointerEvents: 'none', objectFit: 'contain' }); document.body.append(c);
-  const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height / 2 - a.top - a.height / 2, up = Math.min(0, y) - 60;
-  c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x * .45}px,${up * .6}px) scale(.55) rotate(-10deg)`, opacity: 1, offset: .45 }, { transform: `translate(${x}px,${y}px) scale(.08) rotate(12deg)`, opacity: .6 }], { duration: 750, easing: 'cubic-bezier(.45,.05,.4,1)' }).onfinish = () => { c.remove(); to.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }) };
+  const spot = [...document.querySelectorAll('.cartbtn .dotwrap,.tabs button .dotwrap')].find(e => e.getClientRects().length && e.getBoundingClientRect().bottom > 0);
+  const land = () => { if (!spot || calm()) return; spot.animate([{ transform: 'none' }, { transform: 'translateY(4px) scale(1.300,.760)', offset: .22 }, { transform: 'translateY(-6px) scale(.88,1.200)', offset: .5 }, { transform: 'translateY(1px) scale(1.080,.95)', offset: .76 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' }) };
+  if (!img || !spot || calm() || !img.animate) { land(); return Promise.resolve() }
+  const a = img.getBoundingClientRect(), b = spot.getBoundingClientRect(), size = Math.min(a.width, a.height, 260), g = img.cloneNode(); g.removeAttribute('loading'); g.className = 'flying'; g.alt = ''; g.style.cssText = `width:${size}px;height:${size}px`;
+  const x0 = a.left + a.width / 2, y0 = Math.min(Math.max(a.top + a.height / 2, 90), innerHeight - 90), x1 = b.left + b.width / 2, y1 = b.top + b.height / 2, cx = x0 + (x1 - x0) * .45, cy = Math.max(10, Math.min(y0, y1) - (y1 > y0 ? 190 : 60)), end = 24 / size, turn = x1 < x0 ? -1 : 1, K = [];
+  const at = (x, y, sx, sy, r) => `translate(${x - size / 2}px,${y - size / 2}px) rotate(${r}deg) scale(${sx},${sy})`;
+  K.push({ transform: at(x0, y0, 1, 1, 0), opacity: 1, offset: 0 }, { transform: at(x0, y0 + 10, 1.060, .9, 0), opacity: 1, offset: .12 });
+  for (let n = 1; n <= 20; n++) { const t = n / 20, u = 1 - t, s = 1 - (1 - end) * t ** 1.300, e = t < .3 ? .06 * (1 - t / .3) : 0; K.push({ transform: at(u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1, s * (1 - e), s * (1 + e), turn * 22 * t), opacity: t > .94 ? .2 : 1, offset: .12 + .88 * (.55 * t + .45 * t * t * (3 - 2 * t)) }) }
+  document.body.append(g); return new Promise(ok => { const m = g.animate(K, { duration: 820, fill: 'both' }), done = () => { g.remove(); land(); ok() }; m.onfinish = done; m.oncancel = done });
 }
