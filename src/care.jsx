@@ -15,7 +15,7 @@ export function Wash({ p }) {
   return <><ul className="care">{care.map(c => <li key={c}><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.400" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{CARE[c][2]}</svg>{L(CARE[c][0], CARE[c][1])}</li>)}</ul><p className="muted">{given.length ? L('אם בתווית כתוב אחרת, הולכים לפי התווית.', 'If the label says otherwise, follow the label.') : L('המלצה כללית לסוג הבד. אם בתווית כתוב אחרת, הולכים לפי התווית.', 'General advice for this fabric. If the label says otherwise, follow the label.')}</p></>;
 }
 // Body measurements in cm. Matches the Hanes chart; other brands get it as a general guide.
-const CM = { S: ['86–91', '71–76'], M: ['97–102', '81–86'], L: ['107–112', '91–97'], XL: ['117–122', '102–107'], XXL: ['127–132', '112–117'] };
+export const CM = { S: ['86–91', '71–76'], M: ['97–102', '81–86'], L: ['107–112', '91–97'], XL: ['117–122', '102–107'], XXL: ['127–132', '112–117'] };
 export const hasSizes = p => p.sizes.some(s => CM[s]);
 export function Sizes({ p, mine, help }) {
   const { L } = useApp(), top = p.category !== 'boxers', low = p.category !== 'shirts' && p.category !== 'undershirts', hanes = /hanes/i.test(p.en + p.he);
