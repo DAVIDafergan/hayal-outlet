@@ -13,8 +13,8 @@ export function shipFacts(o, sellerId) {
   const s = settings(), base = o.base_id && one('SELECT * FROM bases WHERE id=?', o.base_id), area = o.area_id && one('SELECT * FROM areas WHERE id=?', o.area_id), unit = o.unit_id && one('SELECT name FROM units WHERE id=?', o.unit_id), ad = J(o.address, {});
   const v = one('SELECT business,contact,phone FROM sellers WHERE id=?', sellerId) || {};
   const items = o.items || all('SELECT he,en,color,size,qty,price,sku,img FROM order_items WHERE order_id=? AND seller_id=?', o.id, sellerId);   // o.items: a sample order
-  const how = base ? 'לבסיס' : o.method === 'home' ? 'משלוח הביתה' : 'איסוף עצמי';
-  const dest = base ? base.he : o.method === 'home' ? [ad.street, ad.city].filter(Boolean).join(', ') : s.pickup_he || 'איסוף עצמי מחייל אאוטלט';
+  const how = base ? 'לבסיס' : o.method === 'home' ? 'משלוח לכתובת' : 'איסוף עצמי';
+  const dest = base ? base.he : o.method === 'home' ? [ad.street, ad.more, ad.city].filter(Boolean).join(', ') : s.pickup_he || 'איסוף עצמי מחייל אאוטלט';
   const opt = i => [i.color !== '-' && (COLORS[i.color]?.[0] || i.color), i.size !== '-' && i.size].filter(Boolean).join(', ');
   return { num: o.num, at: o.created_at, name: o.name, phone: o.phone, how, dest, area: area?.he || '', unit: unit?.name || '', eta: o.eta && o.method !== 'pickup' ? o.eta : null, notes: o.notes || '', seller: v, items: items.map(i => ({ ...i, opt: opt(i) })), n: items.reduce((a, i) => a + i.qty, 0), sales: items.reduce((a, i) => a + i.price * i.qty, 0) };
 }
