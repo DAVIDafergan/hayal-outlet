@@ -1,6 +1,6 @@
 import express from 'express'; import multer from 'multer'; import crypto from 'crypto'; import path from 'path'; import fs from 'fs';
 import { all, one, run, tx, J, mac, settings, setSetting, UPLOADS, COLORS, GARMENTS, garmentImages, packed, logMove, setStock, syncStock } from './db.js';
-import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { stock } from './stock.js'; import { reach, SITE, pushTo, unitOf, unitStats } from './reach.js'; import { paymeReady, paymeTest, startSale, checkSale } from './payme.js'; import { setSecret } from './secrets.js'; import { mail, mailOrder, connectMail } from './mail.js';
+import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { stock } from './stock.js'; import { addNew } from './additions.js'; import { reach, SITE, pushTo, unitOf, unitStats } from './reach.js'; import { paymeReady, paymeTest, startSale, checkSale } from './payme.js'; import { setSecret } from './secrets.js'; import { mail, mailOrder, connectMail } from './mail.js';
 const app = express(), PROD = process.env.NODE_ENV === 'production', DAY = 864e5; app.set('trust proxy', 1); app.disable('x-powered-by');
 const ADMIN = process.env.ADMIN_PASSWORD || (PROD ? null : 'admin');
 class Err extends Error { constructor(c, he, en) { super(he); this.c = c; this.en = en || he } }
@@ -279,4 +279,5 @@ app.get('*', (q, s) => {
   s.set('Cache-Control', 'no-cache').type('html').send(page().replace(/<title>.*?<\/title>/, '').replace(/<meta (name="description"|property="og:[^"]*")[^>]*>/g, '').replace('</head>', () => tags + '</head>'));
 });
 app.use((e, q, s, n) => { if (s.headersSent) return n(e); if (e instanceof multer.MulterError) return s.status(400).json({ error: 'הקובץ גדול מדי או שיש יותר מדי קבצים', en: 'The file is too large, or there are too many files' }); if (!e.c) console.error(e); s.status(e.c || e.status || 500).json({ error: e.c ? e.message : 'משהו השתבש אצלנו. כדאי לנסות שוב.', en: e.c ? e.en : 'Something went wrong. Try again.' }) });
+await addNew();
 app.listen(process.env.PORT || 3000, '0.0.0.0', () => console.log('hayal-outlet up'));
