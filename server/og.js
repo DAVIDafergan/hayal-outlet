@@ -17,7 +17,7 @@ const shekel = a => '₪' + (a % 100 ? (a / 100).toFixed(2) : a / 100);
 export const version = p => crypto.createHash('sha1').update(['v2', p.he, p.price, p.list_price, p.images, p.sizes].join('|')).digest('hex').slice(0, 10);
 async function cached(key, make) { const f = path.join(DIR, key + '.jpg'); if (!fs.existsSync(f)) { const b = await make(); fs.writeFileSync(f + '.tmp', b); fs.renameSync(f + '.tmp', f) } return f }
 const svg = (w, h, body) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`);
-const facts = p => { const z = JSON.parse(p.sizes || '[]').filter(s => s !== '-'); return z.length ? (z.length > 1 ? 'מידות ' : 'מידה ') + (z.length > 3 ? `${z[0]}-${z.at(-1)}` : z.join(' ')) : '' };
+const facts = p => { const z = JSON.parse(p.sizes || '[]').filter(s => s !== '-'); return z.length && p.opt ? `${p.opt}: ${z.slice(0, 4).join(', ')}` : z.length ? (z.length > 1 ? 'מידות ' : 'מידה ') + (z.length > 3 ? `${z[0]}-${z.at(-1)}` : z.join(' ')) : '' };
 const photo = async (p, w, h) => { const im = JSON.parse(p.images || '[]')[0], f = local(im?.url); return f && fs.existsSync(f) ? sharp(f).resize(w, h, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } }).png().toBuffer() : null };
 export const card = p => cached(`p${p.id}-${version(p)}`, async () => {
   const W = 1200, H = 630, R = 1140, max = 560, [s, lines] = fit(DISP, p.he, max, 3, 108, 64), lh = s * .92; let y = 92 + s * .72, b = `<rect width="${W}" height="${H}" fill="#b3224a"/><rect width="520" height="${H}" fill="#fff"/>`;
