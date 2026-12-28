@@ -7,9 +7,10 @@ export const stateOf = p => p.active ? ['ok', T('באתר', 'On the site')] : { 
 export const Sales = ({ lines, color, cut = true }) => <div className="tbl saletbl"><table><thead><tr><th /><th>{T('מוצר', 'Product')}</th><th>{T('הזמנה', 'Order')}</th><th>{T('כמות', 'Qty')}</th><th>{T('מכירה', 'Sale')}</th>{cut && <><th>{T('עמלה', 'Commission')}</th><th>{T('למוכר', 'To seller')}</th></>}</tr></thead><tbody>{lines.map((i, k) => <tr key={k}><td>{i.img && <img src={i.img} alt="" />}</td><td><b>{T(i.he, i.en || i.he)}</b><small>{[i.color !== '-' && color(i.color).name, i.size !== '-' && i.size, i.sku].filter(Boolean).join(', ')}</small></td><td><bdi>{i.num}</bdi><small>{day(i.at)}{i.status === 'delivered' ? T(', נמסרה', ', delivered') : ''}</small></td><td>{i.qty}</td><td>{money(i.price * i.qty)}</td>{cut && <><td>{money(i.fee)}</td><td><b>{money(i.price * i.qty - i.fee)}</b></td></>}</tr>)}</tbody></table></div>;
 
 export default function Seller({ p }) {
-  const { lang, setLang, say } = useApp(), [me, setMe] = useState(undefined), [d, setD] = useState(null), [m, setM] = useState(''), join = p[0] === 'join';
+  const { lang, setLang, say, setSeller } = useApp(), [me, setMe] = useState(undefined), [d, setD] = useState(null), [m, setM] = useState(''), join = p[0] === 'join';
   useEffect(() => { if (!join) api('/seller/me').then(r => setMe(r.seller)).catch(() => setMe(null)) }, [join]); useEffect(() => { document.title = T('אזור המוכר | חייל אאוטלט', 'Seller area | Hayal Outlet') }, [lang]);
   const get = () => api('/seller/home?month=' + m).then(setD).catch(e => e.status === 401 ? setMe(null) : say(e.message, 'err')); useEffect(() => { if (me) get() }, [me, m]);
+  useEffect(() => { if (me !== undefined) setSeller(me ? { business: me.business } : null) }, [me]);   // the shop's own header knows who is signed in
   // While photos are being processed the list refreshes by itself.
   useEffect(() => { if (!d?.job) return; const t = setTimeout(get, 2500); return () => clearTimeout(t) }, [d]);
   if (join) return <Gate k={p[1]} done={s => { setMe(s); go('/seller', true) }} />; if (me === undefined) return null; if (!me) return <Gate done={setMe} />; if (!d) return null;
