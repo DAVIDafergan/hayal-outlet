@@ -290,7 +290,7 @@ const HOME = ['הכול לתיק, במחיר של חייל', 'בוקסרים, ח
 const dealText = c => c.type === 'none' ? 'מחירי חייל' : c.type === 'ship' ? 'משלוח חינם' : c.type === 'pct' ? `${c.value}% הנחה` : `₪${c.value / 100} הנחה`;
 app.get('/og/p/:id.jpg', pic(card)); app.get('/og/s/:id.jpg', pic(story));
 app.get('/og/home.jpg', w(async (q, s) => { s.set('Cache-Control', 'public, max-age=86400').type('jpg').sendFile(await banner('home', ...HOME)) }));
-const TALE = ['התחלנו ממנגל', 'שלוש שנים, מאות בסיסים, והחלטה אחת: למכור לחיילים במחירי רצפה'];
+const TALE = ['התחלנו ממנגל', 'המון סחורה וספקים מכל הגוונים, עם כל מה שחיילים צריכים, במחירי רצפה'];
 app.get('/og/story.jpg', w(async (q, s) => { s.set('Cache-Control', 'public, max-age=86400').type('jpg').sendFile(await banner('story', ...TALE)) }));
 app.get('/og/c/:code.jpg', w(async (q, s) => { limit('cp' + q.ip, 60, 6e5); const c = couponOf(str(q.params.code, 30).toUpperCase()); s.set('Cache-Control', 'public, max-age=3600').type('jpg').sendFile(c ? await banner('c', dealText(c), `עם הקוד ${c.code} בחייל אאוטלט`) : await banner('home', ...HOME)) }));
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); let shell; const page = () => (PROD && shell) || (shell = fs.readFileSync(path.join(dist, 'index.html'), 'utf8'));
