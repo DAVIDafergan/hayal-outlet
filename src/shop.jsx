@@ -1,5 +1,5 @@
 import { A11y } from './a11y.jsx'; import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useApp, api, money, go, useLoc, A, Ic, Logo, Btn, Field, Qty, Price, Sheet, Empty, useQuote, fly, calm, store } from './core.jsx'; import { ShareProduct, ShareCart, ShareSheet } from './share.jsx'; import { parts, Materials, Wash, Sizes, hasSizes, Tabs2, CM } from './care.jsx'; import { STORY, blocks } from './story.js'; import { Spec } from './spec.jsx';
+import { useApp, api, money, go, useLoc, A, Ic, Logo, Btn, Field, Qty, Price, Sheet, Empty, useQuote, fly, store } from './core.jsx'; import { ShareProduct, ShareCart, ShareSheet } from './share.jsx'; import { parts, Materials, Wash, Sizes, hasSizes, Tabs2, CM } from './care.jsx'; import { STORY, blocks } from './story.js'; import { Spec } from './spec.jsx';
 const off = p => !p.soon && p.list > p.price ? Math.round((1 - p.price / p.list) * 100) : 0;
 const imgOf = (p, c) => (p.images.find(i => i.color === c) || p.images[0])?.url;
 export const mySize = (p, u) => { const s = u?.sizes || {}; return p.sizes.includes(s.cloth) ? s.cloth : p.sizes.includes(s.socks) ? s.socks : p.sizes.length === 1 ? p.sizes[0] : null };
@@ -60,12 +60,6 @@ export function KitCard({ k }) {
     <Sheet open={open} onClose={() => setOpen(false)} title={N(k)} foot={<><Price p={{ price: now, list: full }} big /><Btn disabled={!ready} onClick={() => { add(rows.map(({ p, q }, i) => ({ id: p.id, color: sel[i].c, size: sel[i].s, qty: q }))); setOpen(false) }}>{L('הוספת הערכה לסל', 'Add kit to cart')}</Btn></>}>{rows.map(({ p, q }, i) => sel[i] && <div className="kitrow" key={p.id}><img src={imgOf(p, sel[i].c)} alt="" /><div><b>{q > 1 && q + '× '}{N(p)}</b><Dots p={p} v={sel[i].c} set={c => upd(i, { c, s: p.stock[c + '|' + sel[i].s] > 0 ? sel[i].s : '' })} /><div className="chips">{p.sizes.map(s => <button key={s} className={sel[i].s === s ? 'on' : ''} disabled={!(p.stock[sel[i].c + '|' + s] >= q)} onClick={() => upd(i, { s })}>{s === '-' ? L('מידה אחת', 'One size') : s}</button>)}</div></div></div>)}</Sheet></article>;
 }
 
-// One quiet row of real products gliding past. Stops under the pointer or on request.
-function Reel() {
-  const { S, N, L } = useApp(), [stop, setStop] = useState(calm), items = S.products.filter(p => p.images[0]).slice(0, 14); if (items.length < 5) return null;
-  const set = k => <div className="reelset" aria-hidden={k ? true : undefined}>{items.map(p => <A key={p.id} to={'/p/' + p.id} tabIndex={k ? -1 : 0}><span className="ph"><img src={p.images[0].url} alt="" /></span><b>{N(p)}</b><small>{p.soon ? L('המחיר בקרוב', 'Price coming soon') : money(p.price)}</small></A>)}</div>;
-  return <section className={'reel' + (stop ? ' stop' : '')} aria-label={L('מוצרים', 'Products')}><div className="reeltrack" style={{ '--t': items.length * 5 + 's' }}>{set(0)}{set(1)}</div><button onClick={() => setStop(!stop)} aria-label={stop ? L('הפעלת התנועה', 'Play motion') : L('עצירת התנועה', 'Pause motion')}><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d={stop ? 'M3 1l9 6-9 6z' : 'M3 1h3v12H3zM8 1h3v12H8z'} fill="currentColor" /></svg></button></section>;
-}
 export function Story() {
   const { S, L, lang } = useApp(), [o, setO] = useState(false), d = STORY[lang === 'en' ? 'en' : 'he'], own = S.settings['story_' + (lang === 'en' ? 'en' : 'he')], ph = S.settings.story_photos || [];
   return <main className="story"><header><div className="wrap"><h1><span><i>{d.title}</i></span></h1><p>{d.lead}</p></div></header>
@@ -123,7 +117,6 @@ export function Home() {
     <section className="tale"><div className="wrap"><h2>{STORY[L('he', 'en')].title}</h2><div><p>{STORY[L('he', 'en')].home}</p><A to="/story" className="btn white">{L('לסיפור המלא', 'Read the full story')}</A></div></div></section>
     {S.kits.length > 0 && <section className="kits"><div className="wrap"><div className="sechead"><h2>{L('ערכות שחוסכות לך זמן', 'Kits that save you time')}</h2><p>{L('בוחרים מידה פעם אחת, וההנחה נכנסת לבד בסל.', 'Pick sizes once. The discount applies itself in the cart.')}</p></div><div className="kitgrid">{S.kits.map(k => <KitCard key={k.id} k={k} />)}</div></div></section>}
     <section className="band"><img src="/img/soldiers.webp" alt={L('שני חיילים עומדים בשדה עם הגב למצלמה', 'Two soldiers standing in a field, backs to the camera')} loading="lazy" /><div className="bandbox"><h2>{L('מתי זה מגיע?', 'When does it arrive?')}</h2><p className="when"><b>{L(`עד ${S.settings.ship_days} ימי עסקים`, `Within ${S.settings.ship_days} working days`)}</b>{L('לכל כתובת בארץ.', 'To any address in Israel.')}</p><p>{L(`משלוח ${money(S.settings.ship_home)}`, `Delivery ${money(S.settings.ship_home)}`)}{S.settings.free_from > 0 && L(`, חינם מ־${money(S.settings.free_from)}`, `, free from ${money(S.settings.free_from)}`)}</p></div></section>
-    <Reel />
   </main>;
 }
 export function Shop() {
