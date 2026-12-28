@@ -429,3 +429,5 @@ html.a11y-still *,html.a11y-still *:before,html.a11y-still *:after{animation:non
 @media(max-width:800px){.onlybar{font-size:13px;padding:5px 10px}}
 .joinbox ol.steps{display:flex;flex-direction:row;flex-wrap:nowrap;gap:18px;padding:0;margin:0 0 20px;list-style:none}.joinbox ol.steps li{display:flex;align-items:center;gap:6px;margin:0;padding:0}
 .top:has(.onlybar){top:-28px}.onlybar{height:28px;padding-block:0;white-space:nowrap;overflow:hidden}
+
+.pics .now{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 9px;line-height:1.25}.pics .now b{color:var(--redd)}.pics .now s{font-size:17px;color:var(--mut);text-decoration-thickness:1.5px}@media(max-width:900px){.pics .now{gap:0 6px}.pics .now s{font-size:14px}}
