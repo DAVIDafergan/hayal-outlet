@@ -393,3 +393,6 @@ html.a11y-still *,html.a11y-still *:before,html.a11y-still *:after{animation:non
 @media(max-width:900px){.a11y{bottom:auto;inset-inline-end:auto}.a11yp{position:fixed;top:60px;inset-inline:12px;width:auto}}
 @media(max-width:700px){.desk .ptbl table{table-layout:auto;width:100%}.desk .ptbl th:nth-child(6),.desk .ptbl td:nth-child(6),.desk .ptbl th:nth-child(3),.desk .ptbl td:nth-child(3){display:none}.desk .ptbl th,.desk .ptbl td{display:table-cell;padding-inline:4px}.desk .ptbl .delp{width:36px}.desk .ptbl td img{width:36px}}
 @media(max-width:800px){.ppage .btn,.ppage .buybox .btn,.ppage .buybox .qty{min-height:46px!important;height:46px;padding-block:0!important;font-size:15.5px}.ppage .szs button{min-height:46px!important;padding-block:4px!important}}
+
+.pickat{align-items:flex-start}.pickat>span{display:grid;gap:4px}.pickat small{font-size:14px;color:var(--mut)}.pickat .link{justify-self:start;min-height:0}.orderpage .pickat{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:12px}
+@media(max-width:700px){.track small{font-size:11.5px;line-height:1.25;max-width:52px;text-align:center;margin-inline:auto;display:block}}
