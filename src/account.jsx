@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp, api, money, go, useLoc, A, Ic, Btn, Field, Empty, useQuote, Sheet } from './core.jsx';
-import { Shell } from './shell.jsx'; import { legal } from './legal.jsx'; import { Goal, PhoneAlerts } from './unit.jsx'; import { CartLines, Sums, Grid, Card, Tabs } from './shop.jsx';
+import { Shell } from './shell.jsx'; import { legal } from './legal.jsx'; import { Goal, PhoneAlerts } from './unit.jsx'; import { CartLines, Sums, Grid, Card } from './shop.jsx';
 import { SERVICES as SV, ORGS, groupOf } from '../server/orgs.js';
 export const ST = { new: ['התקבלה', 'Received'], packing: ['באריזה', 'Packing'], ready: ['מוכנה ליציאה', 'Ready to ship'], out: ['בדרך', 'On the way'], delivered: ['נמסרה', 'Delivered'], cancelled: ['בוטלה', 'Cancelled'] };
 export function Join() {
