@@ -1,5 +1,5 @@
 // Order emails. The admin decides who gets them; every email is queued, retried and logged. Sent through Resend (keys start with re_) or Brevo.
-import { db, all, one, run, J, COLORS, mac, settings } from './db.js'; import { secret, setSecret } from './secrets.js'; import { T, inLang } from './lang.js'; import { shipFacts, labelPdf } from './label.js';
+import { db, all, one, run, J, COLORS, mac, settings } from './db.js'; import { secret, setSecret } from './secrets.js'; import { T, inLang } from './lang.js'; import { shipFacts, labelPdf } from './label.js'; import { renderCustomer, KINDS } from './custmail.js';
 db.exec(`CREATE TABLE IF NOT EXISTS mailto(id INTEGER PRIMARY KEY, name TEXT DEFAULT '', email TEXT NOT NULL, area_id INTEGER, lang TEXT DEFAULT 'he', on_new INTEGER DEFAULT 1, on_paid INTEGER DEFAULT 1, on_cancel INTEGER DEFAULT 1, active INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS mails(id INTEGER PRIMARY KEY, num TEXT, kind TEXT, email TEXT, lang TEXT, state TEXT DEFAULT 'wait', tries INTEGER DEFAULT 0, next INTEGER DEFAULT 0, error TEXT DEFAULT '', at INTEGER);`);
 // An outside seller gets their own email for each order with their items: what to pack, who it goes to, and the shipping label.
@@ -81,6 +81,12 @@ export function mailOrder(num, kind, again) {
   let n = 0; try { n = mailDepots(o, kind, again) } catch (e) { console.error('warehouse mail', num, e.message) }
   const to = all(`SELECT * FROM mailto WHERE active=1 AND depot=0 AND ${FLAG[kind]}=1`); for (const m of to) queue(num, kind, m); setImmediate(work); return to.length + n;
 }
+// The customer's own emails: each kind once per order. A cancellation is told only to someone who was already thanked.
+export function mailCustomer(num, kind, again) {
+  try { if (!KINDS.includes(kind) || !mailReady()) return 0; const o = one('SELECT * FROM orders WHERE num=?', num); if (!o || !EMAIL.test(o.email || '')) return 0; const had = k => one('SELECT id,state FROM mails WHERE num=? AND kind=? ORDER BY id DESC LIMIT 1', num, k);
+    if (kind === 'c_cancel') { const t = had('c_thanks'); if (!t) return 0; if (t.state === 'wait') { run("UPDATE mails SET state='fail',error='ההזמנה בוטלה לפני שהמייל יצא' WHERE id=?", t.id); if (!o.paid) return 0 } } if (!again && had(kind)) return 0;
+    run('INSERT INTO mails(num,kind,email,lang,at) VALUES(?,?,?,?,?)', num, kind, o.email, o.lang === 'en' ? 'en' : 'he', Date.now()); setImmediate(work); return 1 } catch (e) { console.error('customer mail', num, e.message); return 0 }
+}
 // Resend allows only a few emails a second, so they leave one after another.
 let gate = Promise.resolve();
 const viaResend = (key, from, to, m, files) => { const go = async () => { const reply = settings().email, r = await fetch(RESEND + '/emails', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json', 'user-agent': 'hayal-outlet' }, body: JSON.stringify({ from: `חייל אאוטלט <${from}>`, to: [to], subject: m.subject, html: m.html, text: m.text, ...(EMAIL.test(reply || '') ? { reply_to: reply } : {}), ...(files?.length ? { attachments: files.map(f => ({ filename: f.name, content: f.buf.toString('base64') })) } : {}) }), signal: AbortSignal.timeout(20000) }); let j = {}; try { j = await r.json() } catch { } if (!r.ok) throw Object.assign(Error(j.message || 'HTTP ' + r.status), { status: r.status }); return j }, p = gate.then(go); gate = p.catch(() => { }).then(() => new Promise(x => setTimeout(x, 600))); return p };
@@ -88,14 +94,14 @@ export const send = (to, m, files) => KEY().startsWith('re_') ? viaResend(KEY(),
 const sellerSend = async (m, o) => { const files = m.kind === 'seller_new' ? [{ name: `label-${o.num}.pdf`, buf: await labelPdf(o, m.seller_id) }] : []; await send(m.email, renderSeller(o, m.seller_id, m.kind, site()), files) };
 // A warehouse email: its own items, with the label for the parcel.
 const depotSend = async (m, o, d) => { const stores = J(m.stores, null), go = m.kind !== 'cancel' && o.method !== 'pickup'; await send(m.email, render(o, m.kind, m.lang, site(), { depot: 1, stores }), go ? [{ name: `label-${o.num}.pdf`, buf: await labelPdf({ ...o, items: o.id > 0 ? itemsFor(o, stores) : [] , from: d?.name }, null) }] : []) };
-let site = () => '', busy = false;
+let site = () => '', busy = false, more = false;
 async function work() {
-  if (busy || !mailReady()) return; busy = true;
+  if (busy) { more = true; return } if (!mailReady()) return; busy = true; more = false;
   try { for (const m of all("SELECT * FROM mails WHERE state='wait' AND next<=? ORDER BY id LIMIT 40", Date.now())) {
     const o = one('SELECT * FROM orders WHERE num=?', m.num); if (!o) { run("UPDATE mails SET state='fail',error='order not found' WHERE id=?", m.id); continue }
-    try { const d = m.to_id && one('SELECT * FROM mailto WHERE id=?', m.to_id); if (m.seller_id) await sellerSend(m, o); else if (d?.depot) await depotSend(m, o, d); else await send(m.email, render(o, m.kind, m.lang, site())); run("UPDATE mails SET state='sent',error='',tries=tries+1,at=? WHERE id=?", Date.now(), m.id) }
+    try { const d = m.to_id && one('SELECT * FROM mailto WHERE id=?', m.to_id); if (KINDS.includes(m.kind)) await send(m.email, renderCustomer(o, m.kind, m.lang, site())); else if (m.seller_id) await sellerSend(m, o); else if (d?.depot) await depotSend(m, o, d); else await send(m.email, render(o, m.kind, m.lang, site())); run("UPDATE mails SET state='sent',error='',tries=tries+1,at=? WHERE id=?", Date.now(), m.id) }
     catch (e) { const n = m.tries + 1, stop = n >= 6; console.error('mail', m.num, e.message); run('UPDATE mails SET state=?,tries=?,next=?,error=? WHERE id=?', stop ? 'fail' : 'wait', n, Date.now() + 6e4 * 3 ** (n - 1), String(e.message).slice(0, 200), m.id); if (stop) failed(m) }
-  } } finally { busy = false }
+  } } finally { busy = false } if (more) return work();   // something was queued meanwhile
 }
 let failed = () => { };
 setInterval(() => work().catch(e => console.error(e)), 6e4).unref();
@@ -113,6 +119,8 @@ export function mail({ A, w, bad, str, SITE, push }) {
   A.delete('/mail/to/:id', w(q => { run('DELETE FROM mailto WHERE id=?', +q.params.id); return { ok: 1 } }));
   const example = () => one('SELECT * FROM orders ORDER BY id DESC LIMIT 1') || { num: 'HO000000', id: -1, name: T('ישראל ישראלי', 'Israel Israeli'), phone: '0500000000', method: 'home', address: JSON.stringify({ street: T('הרצל 1', '1 Herzl St'), city: T('חיפה', 'Haifa') }), subtotal: 0, discount: 0, shipping: 0, total: 0, pay: 'courier', paid: 0, status: 'new', created_at: Date.now() };
   A.get('/mail/preview', w((q, s) => { const h = render(example(), 'new', T('he', 'en'), site()).html; s.set({ 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'", 'Cache-Control': 'no-store' }).type('html').send(h) }));
+  A.get('/mail/preview/customer', w((q, s) => { const k = KINDS.includes(q.query.kind) ? q.query.kind : 'c_thanks', o = (q.query.num ? one('SELECT * FROM orders WHERE num=?', str(q.query.num, 12)) : all('SELECT * FROM orders ORDER BY paid DESC,id DESC LIMIT 1')[0]) || example(), h = renderCustomer({ ...o, paid: k === 'c_cancel' ? o.paid : 1 }, k, T('he', 'en'), site()).html; s.set({ 'Content-Security-Policy': "default-src 'none'; img-src * data:; style-src 'unsafe-inline'", 'Cache-Control': 'no-store' }).type('html').send(h) }));
+  A.post('/mail/customer', w(q => { const o = one('SELECT * FROM orders WHERE num=?', str(q.body.num, 12)); if (!o) bad(T('לא נמצא', 'Not found')); if (!mailReady()) bad(T('קודם מחברים את שירות המיילים', 'Connect the email service first')); if (!o.email) bad(T('ללקוח אין מייל בהזמנה הזאת', 'This order has no customer email')); if (!o.paid || o.status === 'cancelled') bad(T('מייל תודה נשלח רק על הזמנה ששולמה', 'The thank-you email is only for a paid order')); return { n: mailCustomer(o.num, o.status === 'out' ? 'c_out' : o.method === 'pickup' && o.status === 'ready' ? 'c_ready' : 'c_thanks', true) } }));
   A.post('/mail/test', w(async q => { const m = one('SELECT * FROM mailto WHERE id=?', +q.body.id); if (!m) bad(T('לא נמצא', 'Not found')); if (!mailReady()) bad(T('קודם מחברים את שירות המיילים', 'Connect the email service first')); try { if (m.depot) { const st = J(m.stores, null), o = all('SELECT * FROM orders ORDER BY id DESC LIMIT 200').find(o => itemsFor(o, st).length) || example(); await depotSend({ ...m, kind: 'test' }, o, m) } else await send(m.email, inLang(m.lang, () => render(example(), 'test', m.lang, site()))) } catch (e) { bad(T('המייל לא נשלח: ', 'The email was not sent: ') + e.message) } return { ok: 1 } }));
   A.post('/mail/again', w(q => { const o = one('SELECT * FROM orders WHERE num=?', str(q.body.num, 12)); if (!o) bad(T('לא נמצא', 'Not found')); if (!mailReady()) bad(T('קודם מחברים את שירות המיילים', 'Connect the email service first')); const n = mailOrder(o.num, o.status === 'cancelled' ? 'cancel' : 'new', true); if (!n) bad(T('אין כתובת שמוגדרת לקבל את ההזמנה הזאת', 'No address is set to receive this order')); return { n } }));
 }
