@@ -10,7 +10,9 @@ if (!one("SELECT 1 x FROM settings WHERE k='seed_jkf'")) tx(() => { if (!one("SE
 if (!one("SELECT 1 x FROM settings WHERE k='jkf_terms'")) tx(() => { const j = one("SELECT id FROM sellers WHERE lower(business)='jkf' ORDER BY id LIMIT 1"); if (j) { run('UPDATE sellers SET commission=0,auto=1,pass=? WHERE id=?', 'ddc87ba493325aad27d97eba33f673f5:8bda20c2b1f569633c73e57cd6f9113ffe2675d34e6d5929aad236e19a195043', j.id); run("UPDATE products SET active=1,state='' WHERE seller_id=? AND state='wait'", j.id); run('UPDATE order_items SET commission=0 WHERE seller_id=?', j.id) } run("INSERT INTO settings VALUES('jkf_terms','1')") });
 
 // state: '' live or handled by the store, draft = price or photo missing, wait = waiting for approval, no = sent back, paused = hidden by the seller, off = seller suspended.
-const DAY = 864e5, VALID = "o.status!='cancelled' AND NOT(o.pay='card' AND o.paid=0)", TINT = ['#6d4c33', '#57407a', '#39431f', '#2c3d5b'];
+// All boxers live in one category. A seller had opened a second one ("תחתוני בוקסר"): its products move to the main one and the extra is removed.
+if (!one("SELECT 1 x FROM settings WHERE k='one_boxers'")) tx(() => { for (const c of all("SELECT slug FROM categories WHERE slug!='boxers' AND he LIKE '%בוקסר%'")) { run("UPDATE products SET category='boxers' WHERE category=?", c.slug); for (const k of all("SELECT code,targets FROM coupons WHERE scope='categories' AND targets LIKE ?", `%"${c.slug}"%`)) run('UPDATE coupons SET targets=? WHERE code=?', JSON.stringify([...new Set(J(k.targets, []).map(x => x === c.slug ? 'boxers' : x))]), k.code); run('DELETE FROM categories WHERE slug=?', c.slug) } run("INSERT INTO settings VALUES('one_boxers','1')") });
+const DAY = 864e5, VALID = "o.status!='cancelled' AND NOT(o.pay='card' AND o.paid=0)";
 const month = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }).slice(0, 7), inside = (t, m) => !m || month(t) === m, period = v => /^\d{4}-\d\d$/.test(v || '') ? v : '';
 const hash = p => { const s = crypto.randomBytes(16).toString('hex'); return s + ':' + crypto.scryptSync(p, s, 32).toString('hex') }, same = (p, h) => { const [s, x] = (h || '').split(':'); return !!x && crypto.timingSafeEqual(crypto.scryptSync(p, s, 32), Buffer.from(x, 'hex')) };
 const fee = i => Math.round(i.price * i.qty * (i.commission || 0) / 100);
@@ -25,10 +27,8 @@ export function sellers({ app, A, w, bad, str, limit, phoneOf, push, prod, resto
   const COLOR = c => { const k = clean(c, 40).replace(/\|/g, '/'); return Object.entries(COLORS).find(([x, v]) => x === k.toLowerCase() || v[0] === k || v[1].toLowerCase() === k.toLowerCase())?.[0] || k };
   const me = s => ({ id: s.id, business: s.business, contact: s.contact, commission: s.commission, auto: !!s.auto, email: s.email || '', mail_on: s.mail_on !== 0, mail_ready: mailReady() });
   const mine = p => ({ ...prod(p, true), en: p.en, desc_en: p.desc_en, seller_id: undefined, featured: undefined });
-  const categoryFor = (b, sellerId) => {
-    if (b.category === 'other') { const he = clean(b.category_new, 40); if (he.length < 2) bad('צריך לכתוב שם לקטגוריה', 'Name the category'); const ex = one('SELECT slug FROM categories WHERE he=? OR lower(en)=lower(?)', he, he); if (ex) return ex.slug; limit('ct' + sellerId, 10, DAY); const n = one('SELECT COUNT(*) n FROM categories').n, slug = 'c' + crypto.randomBytes(4).toString('hex'); run('INSERT INTO categories(slug,he,en,color,garment,gcolor,sizing,sort) VALUES(?,?,?,?,?,?,?,?)', slug, he, he, TINT[n % TINT.length], 'gear', 'sand', 'none', 30 + n); return slug }
-    const c = one("SELECT slug FROM categories WHERE slug=? AND sizing NOT IN('cloth','socks')", str(b.category)); if (!c) bad('צריך לבחור קטגוריה', 'Choose a category'); return c.slug;
-  };
+  // Sellers choose from the store's own categories. They never open new ones.
+  const categoryFor = b => { const c = one('SELECT slug FROM categories WHERE slug=?', str(b.category)); if (!c) bad('צריך לבחור קטגוריה מהרשימה', 'Choose a category from the list'); return c.slug };
 
   /* ---------- sign-in ---------- */
   app.use('/api/seller', (q, s, n) => { const c = cookies(q); if (c.hos) { const x = one("SELECT v.* FROM sessions s JOIN sellers v ON v.id=s.seller_id WHERE s.hash=? AND s.exp>? AND v.status='approved'", mac(c.hos), Date.now()); if (x) q.seller = x } n() });
@@ -43,7 +43,7 @@ export function sellers({ app, A, w, bad, str, limit, phoneOf, push, prod, resto
   const get = q => one('SELECT * FROM products WHERE id=? AND seller_id=?', +q.params.id || 0, q.seller.id) || (() => { throw new Err(404, 'המוצר לא נמצא', 'Product not found') })();
 
   /* ---------- products and sales ---------- */
-  app.get('/api/seller/home', own, w(q => { const l = linesOf(q.seller.id), m = period(q.query.month), r = l.filter(i => inside(i.at, m)); return { seller: me(q.seller), months: months(l), month: m, ...sums(r), lines: r.slice(0, 1000), products: all('SELECT * FROM products WHERE seller_id=? ORDER BY id DESC', q.seller.id).map(mine), categories: all("SELECT slug,he,en FROM categories WHERE sizing NOT IN('cloth','socks') ORDER BY sort"), job: jobOf(q.seller.id) } }));
+  app.get('/api/seller/home', own, w(q => { const l = linesOf(q.seller.id), m = period(q.query.month), r = l.filter(i => inside(i.at, m)); return { seller: me(q.seller), months: months(l), month: m, ...sums(r), lines: r.slice(0, 1000), products: all('SELECT * FROM products WHERE seller_id=? ORDER BY id DESC', q.seller.id).map(mine), categories: all('SELECT slug,he,en FROM categories ORDER BY sort'), job: jobOf(q.seller.id) } }));
   const photos = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15e6, files: 10 } });
   app.post('/api/seller/upload', own, (q, s, n) => { try { limit('su' + q.seller.id, 120, 36e5); n() } catch (e) { n(e) } }, photos.array('files', 10), w(async q => { const r = []; for (const f of q.files || []) try { r.push(await saveImage(f.buffer)) } catch { bad('אחת התמונות לא נפתחה. כדאי לנסות JPG או PNG.', 'A photo could not be opened. Try JPG or PNG.') } return { urls: r } }));
   app.post('/api/seller/products', own, w(q => {
@@ -53,7 +53,7 @@ export function sellers({ app, A, w, bad, str, limit, phoneOf, push, prod, resto
     const im = (Array.isArray(b.images) ? b.images : []).filter(i => /^\/uploads\/[\w.]+$/.test(i?.url)).slice(0, 15).map(i => ({ url: i.url, color: cs.includes(COLOR(i.color)) ? COLOR(i.color) : undefined })); if (!im.length) bad('צריך לפחות תמונה אחת', 'Add at least one photo');
     let sku = clean(b.sku, 40); if (sku) { const d = one('SELECT id FROM products WHERE sku=?', sku); if (d && d.id !== old?.id) bad('המק״ט כבר קיים. אפשר לכתוב אחר או להשאיר ריק.', 'This SKU is taken. Use another or leave it empty.') } else sku = old?.sku || `M${v.id}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const fresh = !old || old.state === 'draft', live = fresh && !!v.auto, resend = old?.state === 'no' || (!!old && fresh), id = tx(() => {
-      const category = categoryFor(b, v.id), f = [sku, he, clean(b.en, 120), clean(b.desc_he, 8000), clean(b.desc_en, 8000), category, price, list, JSON.stringify(cs), JSON.stringify(sz), JSON.stringify(im)]; let id = old?.id;
+      const category = categoryFor(b), f = [sku, he, clean(b.en, 120), clean(b.desc_he, 8000), clean(b.desc_en, 8000), category, price, list, JSON.stringify(cs), JSON.stringify(sz), JSON.stringify(im)]; let id = old?.id;
       if (id) run('UPDATE products SET sku=?,he=?,en=?,desc_he=?,desc_en=?,category=?,price=?,list_price=?,colors=?,sizes=?,images=? WHERE id=?', ...f, id); else id = Number(run('INSERT INTO products(sku,he,en,desc_he,desc_en,category,price,list_price,colors,sizes,images,garment,active,seller_id,state,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', ...f, 'gear', live ? 1 : 0, v.id, live ? '' : 'wait', Date.now()).lastInsertRowid);
       extras({ spec: [], ...b }, id); if (resend) run("UPDATE products SET state=?,active=?,state_note='' WHERE id=?", live ? '' : 'wait', live ? 1 : 0, id);
       // A quantity the seller did not touch keeps whatever was sold meanwhile.
