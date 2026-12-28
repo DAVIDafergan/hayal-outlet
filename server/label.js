@@ -8,6 +8,8 @@ const day = t => new Date(t).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerus
 const date = t => new Date(t).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', year: 'numeric' });
 const fitLine = (f, t, max, from, to) => { let s = from; while (s > to && width(f, t, s) > max) s -= 2; return s };
 
+// An order with items of ours and of another seller is gathered in the main warehouse and leaves as one parcel, so the seller brings their part there.
+export const mixed = o => { if (!(o.id > 0)) return false; const v = all('SELECT DISTINCT COALESCE(seller_id,0) s FROM order_items WHERE order_id=?', o.id).map(x => x.s); return v.includes(0) && v.length > 1 };
 // Everything the courier and the seller need about one order, limited to this seller's items.
 export function shipFacts(o, sellerId) {
   const s = settings(), base = o.base_id && one('SELECT * FROM bases WHERE id=?', o.base_id), area = o.area_id && one('SELECT * FROM areas WHERE id=?', o.area_id), unit = o.unit_id && one('SELECT name FROM units WHERE id=?', o.unit_id), ad = J(o.address, {});
@@ -15,7 +17,9 @@ export function shipFacts(o, sellerId) {
   const items = o.items || all('SELECT he,en,color,size,qty,price,sku,img FROM order_items WHERE order_id=? AND seller_id=?', o.id, sellerId);   // o.items: a sample order
   const how = base ? 'לבסיס' : o.method === 'home' ? 'משלוח לכתובת' : 'איסוף עצמי מהמחסן';
   const dest = base ? base.he : o.method === 'home' ? [ad.street, ad.more, ad.city].filter(Boolean).join(', ') : s.pickup_he || ad.pick_he || 'המחסן של חייל אאוטלט';
+  const hub = !!o.hub || (sellerId ? mixed(o) : false);
   const opt = i => [i.color !== '-' && (COLORS[i.color]?.[0] || i.color), i.size !== '-' && i.size].filter(Boolean).join(', ');
+  if (hub) return { hub: true, cust: o.name || '', num: o.num, at: o.created_at, name: 'חייל אאוטלט, המחסן הראשי', phone: s.pickup_phone || s.phone || '', how: 'להביא למחסן', dest: s.pickup_he || 'המחסן של חייל אאוטלט', area: '', unit: '', eta: null, notes: o.name ? 'שייך להזמנה של ' + o.name : '', seller: v, items: items.map(i => ({ ...i, opt: opt(i) })), n: items.reduce((a, i) => a + i.qty, 0), sales: items.reduce((a, i) => a + i.price * i.qty, 0) };
   return { num: o.num, at: o.created_at, name: o.name, phone: o.phone, how, dest, area: area?.he || '', unit: unit?.name || '', eta: o.eta && o.method !== 'pickup' ? o.eta : null, notes: o.notes || '', seller: v, items: items.map(i => ({ ...i, opt: opt(i) })), n: items.reduce((a, i) => a + i.qty, 0), sales: items.reduce((a, i) => a + i.price * i.qty, 0) };
 }
 

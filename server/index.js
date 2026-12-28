@@ -59,7 +59,7 @@ function applyCoupon(code, lines, sub, afterKits, user) {
   const base = Math.round(el * afterKits / sub); if (base < c.min) return no(`הקוד תקף מקנייה של ₪${c.min / 100}${c.scope === 'all' ? '' : ' מהמוצרים המשתתפים'}`, `This code needs ₪${c.min / 100}${c.scope === 'all' ? '' : ' of participating items'}`);
   let v = ['ship', 'none'].includes(c.type) ? 0 : c.type === 'pct' ? Math.round(base * c.value / 100) : c.value; if (c.cap) v = Math.min(v, c.cap); return { amount: Math.min(base, v), ship: c.type === 'ship', code };
 }
-// Pickup from the warehouse: on only with an address, and only for what is really there. Other sellers' items ship from elsewhere unless the owner says they are kept in it.
+// Pickup from the warehouse: on only with an address, and only for what is really there. An order with any item of ours is gathered there; one with only another seller's items ships from that seller, unless the owner says they are kept in the warehouse.
 const pickOn = s => !!(s.pickup_on && s.pickup_he), pickHe = s => [s.pickup_he, s.pickup_hours].filter(Boolean).join('. ');
 function quote({ items, coupon, method = 'home' }, strict, user) {
   if (!Array.isArray(items) || items.length > 60) bad('הסל לא תקין', 'Invalid cart'); const s = settings(), lines = [], merged = new Map();
@@ -74,7 +74,7 @@ function quote({ items, coupon, method = 'home' }, strict, user) {
   let couponError = null, code = str(coupon, 30).toUpperCase(); const afterKits = sub - discounts.reduce((a, d) => a + d.amount, 0);
   let freeShip = false, used = null; if (code && ok.length) { const r = applyCoupon(code, ok, sub, afterKits, user); if (r.error) { couponError = r.error; if (strict) bad(...couponError) } else { used = code; freeShip = r.ship; if (r.amount || r.ship) discounts.push({ he: r.ship ? `משלוח חינם, קוד ${code}` : 'קוד ' + code, en: r.ship ? `Free delivery, code ${code}` : 'Code ' + code, amount: r.amount, code, ship: r.ship }) } }
   const discount = discounts.reduce((a, d) => a + d.amount, 0), goods = sub - discount, ship = !ok.length || freeShip || method === 'pickup' ? 0 : s.free_from && goods >= s.free_from ? 0 : method === 'home' ? s.ship_home : s.ship_base;
-  const pickup = pickOn(s) && (s.pickup_sellers || !ok.some(l => l.seller_id)); if (strict && method === 'pickup' && !pickup) bad('יש בסל מוצר שלא נמצא במחסן, ולכן אי אפשר לאסוף את ההזמנה. אפשר לבחור משלוח.', 'An item in your cart is not kept at the warehouse, so this order cannot be picked up. Choose delivery.');
+  const pickup = pickOn(s) && (s.pickup_sellers || ok.some(l => !l.seller_id) || !ok.length); if (strict && method === 'pickup' && !pickup) bad('יש בסל מוצר שלא נמצא במחסן, ולכן אי אפשר לאסוף את ההזמנה. אפשר לבחור משלוח.', 'An item in your cart is not kept at the warehouse, so this order cannot be picked up. Choose delivery.');
   return { pickup, lines, subtotal: sub, discounts, discount, shipping: ship, total: goods + ship, saved: list - sub + discount, free_left: s.free_from ? Math.max(0, s.free_from - goods) : null, couponError, code: used };
 }
 app.post('/api/quote', w(q => { limit('q' + q.ip, 600, 6e5); return quote(q.body, false, q.user) }));
