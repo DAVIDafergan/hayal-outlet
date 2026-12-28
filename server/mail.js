@@ -1,12 +1,13 @@
-// Order emails. The admin decides who gets them; every email is queued, retried and logged. Sent through Brevo's HTTPS API.
-import { db, all, one, run, J, COLORS, mac } from './db.js'; import { secret, setSecret } from './secrets.js'; import { T, inLang } from './lang.js'; import { shipFacts, labelPdf } from './label.js';
+// Order emails. The admin decides who gets them; every email is queued, retried and logged. Sent through Resend (keys start with re_) or Brevo.
+import { db, all, one, run, J, COLORS, mac, settings } from './db.js'; import { secret, setSecret } from './secrets.js'; import { T, inLang } from './lang.js'; import { shipFacts, labelPdf } from './label.js';
 db.exec(`CREATE TABLE IF NOT EXISTS mailto(id INTEGER PRIMARY KEY, name TEXT DEFAULT '', email TEXT NOT NULL, area_id INTEGER, lang TEXT DEFAULT 'he', on_new INTEGER DEFAULT 1, on_paid INTEGER DEFAULT 1, on_cancel INTEGER DEFAULT 1, active INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS mails(id INTEGER PRIMARY KEY, num TEXT, kind TEXT, email TEXT, lang TEXT, state TEXT DEFAULT 'wait', tries INTEGER DEFAULT 0, next INTEGER DEFAULT 0, error TEXT DEFAULT '', at INTEGER);`);
 // An outside seller gets their own email for each order with their items: what to pack, who it goes to, and the shipping label.
 for (const [t, c, d] of [['mails', 'seller_id', 'INTEGER'], ['sellers', 'email', "TEXT DEFAULT ''"], ['sellers', 'mail_on', 'INTEGER DEFAULT 1'], ['mailto', 'stores', 'TEXT'], ['mailto', 'depot', 'INTEGER DEFAULT 0'], ['mails', 'stores', 'TEXT'], ['mails', 'to_id', 'INTEGER']]) if (!db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`);
 // stores: null means every store; otherwise a list where 0 is the site itself and other numbers are sellers.
 const itemsFor = (o, stores) => all('SELECT * FROM order_items WHERE order_id=?', o.id).filter(i => !stores || stores.includes(i.seller_id || 0));
-const API = process.env.BREVO_URL || 'https://api.brevo.com/v3', KEY = () => process.env.BREVO_API_KEY || secret('mail_key'), FROM = () => process.env.MAIL_FROM || secret('mail_from');
+const API = process.env.BREVO_URL || 'https://api.brevo.com/v3', RESEND = process.env.RESEND_URL || 'https://api.resend.com', LOCK = process.env.RESEND_API_KEY || process.env.BREVO_API_KEY, KEY = () => LOCK || secret('mail_key'), FROM = () => process.env.MAIL_FROM || secret('mail_from');
+export const mailLocked = !!LOCK;
 export const mailReady = () => !!(KEY() && FROM());
 export const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-zA-Z]{2,}$/;
 const call = async (path, body, key = KEY()) => { const r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: { accept: 'application/json', 'api-key': key, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000) }); let j = {}; try { j = await r.json() } catch { } if (!r.ok) throw Object.assign(Error(j.message || 'HTTP ' + r.status), { status: r.status }); return j };
@@ -80,7 +81,10 @@ export function mailOrder(num, kind, again) {
   let n = 0; try { n = mailDepots(o, kind, again) } catch (e) { console.error('warehouse mail', num, e.message) }
   const to = all(`SELECT * FROM mailto WHERE active=1 AND depot=0 AND ${FLAG[kind]}=1`); for (const m of to) queue(num, kind, m); setImmediate(work); return to.length + n;
 }
-export const send = (to, m, files) => call('/smtp/email', { sender: { name: 'חייל אאוטלט', email: FROM() }, to: [{ email: to }], subject: m.subject, htmlContent: m.html, textContent: m.text, ...(files?.length ? { attachment: files.map(f => ({ name: f.name, content: f.buf.toString('base64') })) } : {}) });
+// Resend allows only a few emails a second, so they leave one after another.
+let gate = Promise.resolve();
+const viaResend = (key, from, to, m, files) => { const go = async () => { const reply = settings().email, r = await fetch(RESEND + '/emails', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json', 'user-agent': 'hayal-outlet' }, body: JSON.stringify({ from: `חייל אאוטלט <${from}>`, to: [to], subject: m.subject, html: m.html, text: m.text, ...(EMAIL.test(reply || '') ? { reply_to: reply } : {}), ...(files?.length ? { attachments: files.map(f => ({ filename: f.name, content: f.buf.toString('base64') })) } : {}) }), signal: AbortSignal.timeout(20000) }); let j = {}; try { j = await r.json() } catch { } if (!r.ok) throw Object.assign(Error(j.message || 'HTTP ' + r.status), { status: r.status }); return j }, p = gate.then(go); gate = p.catch(() => { }).then(() => new Promise(x => setTimeout(x, 600))); return p };
+export const send = (to, m, files) => KEY().startsWith('re_') ? viaResend(KEY(), FROM(), to, m, files) : call('/smtp/email', { sender: { name: 'חייל אאוטלט', email: FROM() }, to: [{ email: to }], subject: m.subject, htmlContent: m.html, textContent: m.text, ...(files?.length ? { attachment: files.map(f => ({ name: f.name, content: f.buf.toString('base64') })) } : {}) });
 const sellerSend = async (m, o) => { const files = m.kind === 'seller_new' ? [{ name: `label-${o.num}.pdf`, buf: await labelPdf(o, m.seller_id) }] : []; await send(m.email, renderSeller(o, m.seller_id, m.kind, site()), files) };
 // A warehouse email: its own items, with the label for the parcel.
 const depotSend = async (m, o, d) => { const stores = J(m.stores, null), go = m.kind !== 'cancel' && o.method !== 'pickup'; await send(m.email, render(o, m.kind, m.lang, site(), { depot: 1, stores }), go ? [{ name: `label-${o.num}.pdf`, buf: await labelPdf({ ...o, items: o.id > 0 ? itemsFor(o, stores) : [] , from: d?.name }, null) }] : []) };
@@ -99,7 +103,7 @@ setInterval(() => work().catch(e => console.error(e)), 6e4).unref();
 export const siteOf = () => site();
 export function mail({ A, w, bad, str, SITE, push }) {
   site = SITE; failed = m => push('mail', () => T(`המייל על הזמנה ${m.num} ל־${m.email} לא נשלח`, `The email about order ${m.num} to ${m.email} was not sent`), '/admin/mail');
-  A.get('/mail', w(() => ({ ready: mailReady(), from: FROM(), locked: !!process.env.BREVO_API_KEY, to: all('SELECT * FROM mailto ORDER BY id').map(m => ({ ...m, stores: J(m.stores, null) })), stores: all("SELECT id,business,email,mail_on FROM sellers WHERE status='approved' ORDER BY id"), log: all("SELECT m.id,m.num,m.kind,m.email,m.state,m.tries,m.error,m.at,COALESCE(s.business,t.name) who FROM mails m LEFT JOIN sellers s ON s.id=m.seller_id LEFT JOIN mailto t ON t.id=m.to_id ORDER BY m.id DESC LIMIT 50") })));
+  A.get('/mail', w(() => ({ ready: mailReady(), from: FROM(), locked: mailLocked, to: all('SELECT * FROM mailto ORDER BY id').map(m => ({ ...m, stores: J(m.stores, null) })), stores: all("SELECT id,business,email,mail_on FROM sellers WHERE status='approved' ORDER BY id"), log: all("SELECT m.id,m.num,m.kind,m.email,m.state,m.tries,m.error,m.at,COALESCE(s.business,t.name) who FROM mails m LEFT JOIN sellers s ON s.id=m.seller_id LEFT JOIN mailto t ON t.id=m.to_id ORDER BY m.id DESC LIMIT 50") })));
   A.post('/mail/to', w(q => {
     const b = q.body, id = +b.id || 0, depot = b.depot ? 1 : 0, email = str(b.email, 160).toLowerCase(), name = str(b.name, 60); if (depot && !name) bad(T('חסר שם המחסן', 'Enter the warehouse name')); if (!EMAIL.test(email)) bad(T('כתובת המייל לא תקינה', 'Invalid email address')); if (one('SELECT 1 x FROM mailto WHERE email=? AND depot=? AND id!=?', email, depot, id)) bad(T('הכתובת כבר ברשימה', 'This address is already on the list'));
     let stores = null; if (depot && Array.isArray(b.stores)) { const ok = new Set([0, ...all('SELECT id FROM sellers').map(x => x.id)]); stores = [...new Set(b.stores.map(Number))].filter(x => ok.has(x)); if (!stores.length) bad(T('צריך לבחור לפחות חנות אחת', 'Choose at least one store')) }
@@ -112,9 +116,13 @@ export function mail({ A, w, bad, str, SITE, push }) {
   A.post('/mail/test', w(async q => { const m = one('SELECT * FROM mailto WHERE id=?', +q.body.id); if (!m) bad(T('לא נמצא', 'Not found')); if (!mailReady()) bad(T('קודם מחברים את שירות המיילים', 'Connect the email service first')); try { if (m.depot) { const st = J(m.stores, null), o = all('SELECT * FROM orders ORDER BY id DESC LIMIT 200').find(o => itemsFor(o, st).length) || example(); await depotSend({ ...m, kind: 'test' }, o, m) } else await send(m.email, inLang(m.lang, () => render(example(), 'test', m.lang, site()))) } catch (e) { bad(T('המייל לא נשלח: ', 'The email was not sent: ') + e.message) } return { ok: 1 } }));
   A.post('/mail/again', w(q => { const o = one('SELECT * FROM orders WHERE num=?', str(q.body.num, 12)); if (!o) bad(T('לא נמצא', 'Not found')); if (!mailReady()) bad(T('קודם מחברים את שירות המיילים', 'Connect the email service first')); const n = mailOrder(o.num, o.status === 'cancelled' ? 'cancel' : 'new', true); if (!n) bad(T('אין כתובת שמוגדרת לקבל את ההזמנה הזאת', 'No address is set to receive this order')); return { n } }));
 }
-// Checks the key and the sender with Brevo before saving, so a typing mistake shows at once.
+// Checks the key and the sender with the service before saving, so a typing mistake shows at once.
 export async function connectMail(key, from, bad) {
   from = String(from || '').trim().toLowerCase(); key = String(key || '').trim() || KEY(); if (!EMAIL.test(from)) bad(T('כתובת השולח לא תקינה', 'Invalid sender address')); if (!key) bad(T('חסר מפתח', 'The key is missing'));
+  if (key.startsWith('re_')) { // Resend's own test inbox: proves both the key and that the address belongs to a verified domain
+    try { await viaResend(key, from, 'delivered@resend.dev', { subject: 'Hayal Outlet', html: '<p>ok</p>', text: 'ok' }) } catch (e) { bad(e.status === 403 ? T(`הכתובת ${from} לא שייכת לדומיין שמאושר ב־Resend.`, `${from} is not on a domain verified in Resend.`) : T('Resend לא קיבל את המפתח: ', 'Resend did not accept the key: ') + e.message) }
+    setSecret('mail_key', key); setSecret('mail_from', from); return;
+  }
   let r; try { r = await call('/senders', null, key) } catch (e) { bad(T('Brevo לא קיבל את המפתח: ', 'Brevo did not accept the key: ') + e.message) }
   const s = (r.senders || []).find(x => String(x.email).toLowerCase() === from); if (!s?.active) bad(T(`הכתובת ${from} עוד לא מאושרת כשולחת ב־Brevo. מאשרים אותה שם בקישור שמגיע למייל.`, `${from} is not a confirmed sender in Brevo yet. Confirm it there with the link you get by email.`));
   setSecret('mail_key', key); setSecret('mail_from', from);
