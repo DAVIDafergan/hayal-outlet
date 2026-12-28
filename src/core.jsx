@@ -22,7 +22,7 @@ export const Logo = ({ word = true, s = 44 }) => { const { L } = useApp(); retur
 /* bits */
 export const Busy = () => <span className="spin" aria-hidden="true" />;
 export const Btn = ({ busy, kind = 'pri', className = '', children, ...p }) => <button className={`btn ${kind} ${className}`} disabled={busy || p.disabled} {...p}>{busy ? <Busy /> : children}</button>;
-export const Field = ({ label, hint, err, children, ...p }) => <label className="field"><span>{label}</span>{children || <input {...p} />}{hint && !err && <small>{hint}</small>}{err && <small className="err" role="alert">{err}</small>}</label>;
+export const Field = ({ label, hint, err, children, ...p }) => <label className="field"><span>{label}</span>{children || <input {...p} aria-invalid={err ? true : undefined} />}{hint && !err && <small>{hint}</small>}{err && <small className="err" role="alert">{err}</small>}</label>;
 export const Qty = ({ v, set, max = 50 }) => { const { L } = useApp(); return <span className="qty"><button type="button" onClick={() => set(v - 1)} aria-label={L('פחות', 'Less')}><Ic n="minus" s={16} /></button><b>{v}</b><button type="button" onClick={() => set(v + 1)} disabled={v >= max} aria-label={L('יותר', 'More')}><Ic n="plus" s={16} /></button></span> };
 export const Price = ({ p, big }) => { const { L } = useApp(); return p.soon ? <span className={'price soon' + (big ? ' big' : '')}>{L('המחיר בקרוב', 'Price coming soon')}</span> : <span className={'price' + (big ? ' big' : '')}><b>{money(p.price)}</b>{p.list > p.price && <s>{money(p.list)}</s>}</span> };
 export function Sheet({ open, onClose, title, children, side, foot }) {
