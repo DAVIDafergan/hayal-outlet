@@ -341,3 +341,5 @@ html.a11y-contrast{--mut:#2b3121;--line:#5d6650;--mist:#fff;--red:#9e0f3a;--oliv
 html.a11y-links a{text-decoration:underline!important;text-underline-offset:3px;outline:1px dashed currentColor;outline-offset:1px}
 html.a11y-font{--d:'IBM Plex Sans Hebrew',system-ui,sans-serif}html.a11y-font h1,html.a11y-font h2,html.a11y-font h3{letter-spacing:0;font-weight:600}html.a11y-font body{letter-spacing:.01em;word-spacing:.06em}
 html.a11y-still *,html.a11y-still *:before,html.a11y-still *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.substores{padding-inline-start:28px;display:grid}.mto .err{color:var(--redd)}
+.field .tick{display:flex;align-items:center;gap:10px;min-height:40px;font-weight:400}.field .tick input{width:20px;height:20px;min-height:0;flex:none;padding:0;margin:0}

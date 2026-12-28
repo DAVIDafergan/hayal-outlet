@@ -11,7 +11,7 @@ const fitLine = (f, t, max, from, to) => { let s = from; while (s > to && width(
 // Everything the courier and the seller need about one order, limited to this seller's items.
 export function shipFacts(o, sellerId) {
   const s = settings(), base = o.base_id && one('SELECT * FROM bases WHERE id=?', o.base_id), area = o.area_id && one('SELECT * FROM areas WHERE id=?', o.area_id), unit = o.unit_id && one('SELECT name FROM units WHERE id=?', o.unit_id), ad = J(o.address, {});
-  const v = one('SELECT business,contact,phone FROM sellers WHERE id=?', sellerId) || {};
+  const v = one('SELECT business,contact,phone FROM sellers WHERE id=?', sellerId) || { business: o.from || 'חייל אאוטלט' };
   const items = o.items || all('SELECT he,en,color,size,qty,price,sku,img FROM order_items WHERE order_id=? AND seller_id=?', o.id, sellerId);   // o.items: a sample order
   const how = base ? 'לבסיס' : o.method === 'home' ? 'משלוח לכתובת' : 'איסוף עצמי';
   const dest = base ? base.he : o.method === 'home' ? [ad.street, ad.more, ad.city].filter(Boolean).join(', ') : s.pickup_he || 'איסוף עצמי מחייל אאוטלט';
