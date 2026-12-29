@@ -1,7 +1,7 @@
 import { TERMS } from './terms.js';
 import { SERVICES as SVL, ORGS } from './orgs.js'; import { mailPhoto, tracking } from './custmail.js'; import { labelPdf } from './label.js'; import express from 'express'; import multer from 'multer'; import crypto from 'crypto'; import path from 'path'; import fs from 'fs';
 import { all, one, run, tx, J, mac, settings, setSetting, UPLOADS, COLORS, GARMENTS, garmentImages, packed, logMove, setStock, syncStock } from './db.js';
-import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady, smsWith } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { stock } from './stock.js'; import { addNew } from './additions.js'; import { reach, SITE, pushTo, pushAdmin, unitOf, unitStats } from './reach.js'; import { paymeReady, paymeTest, startSale, checkSale, wayOn, WAYS } from './payme.js'; import { setSecret, secret } from './secrets.js'; import { mailCustomer, EMAIL, mail, mailOrder, onOrder, connectMail, mailLocked } from './mail.js'; import { sellers, extras } from './sellers.js';
+import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady, smsWith, smsWhy } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { stock } from './stock.js'; import { addNew } from './additions.js'; import { reach, SITE, pushTo, pushAdmin, unitOf, unitStats } from './reach.js'; import { paymeReady, paymeTest, startSale, checkSale, wayOn, WAYS } from './payme.js'; import { setSecret, secret } from './secrets.js'; import { mailCustomer, EMAIL, mail, mailOrder, onOrder, connectMail, mailLocked } from './mail.js'; import { sellers, extras } from './sellers.js';
 const app = express(), PROD = process.env.NODE_ENV === 'production', DAY = 864e5; app.set('trust proxy', 1); app.disable('x-powered-by');
 const ADMIN = process.env.ADMIN_PASSWORD || (PROD ? null : 'admin');
 class Err extends Error { constructor(c, he, en) { super(he); this.c = c; this.en = en || he } }
@@ -92,7 +92,7 @@ app.post('/api/auth/start', w(async q => {
   // A seller's phone signs in with the seller password and lands in the seller area. A phone code never opens it.
   if (!q.body.shop && one("SELECT 1 x FROM sellers WHERE phone=? AND status='approved' AND pass IS NOT NULL", p)) return { ok: true, seller: true };
   const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'); run('INSERT OR REPLACE INTO otps VALUES(?,?,?,?,?)', p, mac(p + code), Date.now() + 6e5, 0, Date.now());
-  try { await sms(p, `הקוד שלך לחייל אאוטלט: ${code}`) } catch (e) { console.error(e.message); run('DELETE FROM otps WHERE phone=?', p); if (Date.now() - smsFail > 36e5) { smsFail = Date.now(); push('key', () => T('קוד כניסה לא נשלח ב־SMS. כדאי לבדוק את היתרה ב־Global SMS.', 'A login code was not sent by SMS. Check the balance at Global SMS.'), '/admin/connect') } throw new Err(502, 'ההודעה לא נשלחה. כדאי לנסות שוב בעוד דקה.', 'The text was not sent. Try again in a minute.') }
+  try { await sms(p, `הקוד שלך לחייל אאוטלט: ${code}`) } catch (e) { console.error(e.message); run('DELETE FROM otps WHERE phone=?', p); if (Date.now() - smsFail > 36e5) { smsFail = Date.now(); push('key', () => T('קוד כניסה לא נשלח ב־SMS: ', 'A login code was not sent by SMS: ') + smsWhy(e.code), '/admin/connect') } throw new Err(502, 'ההודעה לא נשלחה. כדאי לנסות שוב בעוד דקה.', 'The text was not sent. Try again in a minute.') }
   return { ok: true, ...(smsReady() ? {} : { test_code: code }) };
 }));
 // The address book: up to 10 addresses, one of them the default. Older accounts start with the one address they had.
@@ -298,16 +298,16 @@ A.get('/connect', w(() => ({ ways: settings().ways, card: paymeReady(), card_tes
 A.put('/connect/card', w(q => { again(q); if (process.env.PAYME_SELLER_KEY) bad(T('המפתח מוגדר בשרת ולא ניתן לשינוי מכאן', 'The key is set on the server and cannot be changed here')); const k = String(q.body.key || '').trim(); if (k && !/^MPL[\w-]{6,}$/.test(k)) bad(T('המפתח צריך להתחיל ב־MPL', 'The key must start with MPL')); setSecret('payme_key', k); setSecret('payme_test', k && q.body.test ? 'true' : ''); push('key', () => k ? T('מפתח הסליקה הוחלף', 'The payment key was changed') : T('הסליקה נותקה', 'Card payment was disconnected'), '/admin/connect'); return { ok: 1 } }));
 // SMS: a code goes out with the new key, and only typing it back switches SMS on. A wrong key can therefore never lock customers out.
 let smsTry = null;
-A.get('/connect/sms', w(() => ({ on: smsReady(), from: secret('sms_from') })));
+A.get('/connect/sms', w(() => ({ on: smsReady(), from: secret('sms_from'), user: secret('sms_user') })));
 A.put('/connect/sms', w(async q => {
-  again(q); if (q.body.off) { for (const k of ['sms_key', 'sms_from', 'sms_on']) setSecret(k, ''); smsTry = null; push('key', () => T('שליחת ה־SMS נותקה', 'SMS was disconnected'), '/admin/connect'); return { ok: 1 } }
-  const key = String(q.body.key || '').trim(), from = String(q.body.from || '').trim(), phone = phoneOf(q.body.phone); if (key.length < 8 || key.length > 300 || /\s/.test(key)) bad(T('המפתח לא נראה תקין', 'The key does not look right')); if (!/^(?=.*[A-Za-z])[A-Za-z0-9]{3,11}$/.test(from)) bad(T('שם השולח: 3 עד 11 אותיות באנגלית וספרות, בלי רווחים', 'Sender name: 3 to 11 English letters and digits, no spaces'));
-  const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'); let raw; try { raw = await smsWith(key, from, phone, `קוד החיבור לחייל אאוטלט: ${code}`) } catch (e) { console.error(e.message); bad(T('Global SMS לא קיבלו את ההודעה. כדאי לבדוק את המפתח, את שם השולח ואת היתרה.', 'Global SMS did not accept the message. Check the key, the sender name and the balance.')) }
-  console.log('sms test accepted', raw); smsTry = { key, from, hash: mac('sms' + code), exp: Date.now() + 6e5, n: 0 }; return { sent: 1 };
+  again(q); if (q.body.off) { for (const k of ['sms_user', 'sms_key', 'sms_from', 'sms_on']) setSecret(k, ''); smsTry = null; push('key', () => T('שליחת ה־SMS נותקה', 'SMS was disconnected'), '/admin/connect'); return { ok: 1 } }
+  const user = String(q.body.user || '').trim(), key = String(q.body.key || '').trim(), from = String(q.body.from || '').trim(), phone = phoneOf(q.body.phone); if (!user || user.length > 100) bad(T('חסר שם משתמש', 'The user name is missing')); if (key.length < 6 || key.length > 300 || /\s/.test(key)) bad(T('הטוקן לא נראה תקין', 'The token does not look right')); if (!/^(?=.*[A-Za-z])[A-Za-z0-9]{3,11}$/.test(from)) bad(T('שם השולח: 3 עד 11 אותיות באנגלית וספרות, בלי רווחים', 'Sender name: 3 to 11 English letters and digits, no spaces'));
+  const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'); try { await smsWith({ user, key, from }, phone, `קוד החיבור לחייל אאוטלט: ${code}`) } catch (e) { console.error(e.message); bad(T('מסר גו לא שלחו: ', 'meserGO did not send: ') + smsWhy(e.code)) }
+  smsTry = { user, key, from, hash: mac('sms' + code), exp: Date.now() + 6e5, n: 0 }; return { sent: 1 };
 }));
 A.post('/connect/sms/confirm', w(q => {
   if (!smsTry || smsTry.exp < Date.now() || smsTry.n++ >= 5) { smsTry = null; bad(T('הקוד פג. צריך לשלוח שוב.', 'The code expired. Send it again.')) } if (mac('sms' + String(q.body.code || '').replace(/\D/g, '')) !== smsTry.hash) bad(T('הקוד לא נכון', 'Wrong code'));
-  const first = !smsReady(); setSecret('sms_key', smsTry.key); setSecret('sms_from', smsTry.from); setSecret('sms_on', '1'); smsTry = null;
+  const first = !smsReady(); setSecret('sms_user', smsTry.user); setSecret('sms_key', smsTry.key); setSecret('sms_from', smsTry.from); setSecret('sms_on', '1'); smsTry = null;
   // Sign-ins made while codes showed on screen were never proven, so everyone signs in once more with a real code.
   if (first) { run('DELETE FROM sessions WHERE user_id IS NOT NULL'); run('DELETE FROM otps') } push('key', () => T('קודי הכניסה נשלחים עכשיו ב־SMS', 'Login codes now go out by SMS'), '/admin/connect'); return { ok: 1 };
 }));

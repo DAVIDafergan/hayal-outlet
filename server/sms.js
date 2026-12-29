@@ -1,12 +1,12 @@
-// SMS through the owner's Global SMS account (globalsms.co.il). The key is typed in the admin and stored encrypted. Until it is confirmed with a real code, the store runs in test mode and shows login codes on screen.
-import { secret } from './secrets.js';
-const URL_ = process.env.SMS_URL || 'https://api.globalsms.co.il/v1/send-sms';
-export const smsReady = () => secret('sms_on') === '1' && !!secret('sms_key');
-export async function smsWith(key, sender, phone, text) {
-  const r = await fetch(URL_, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ apiKey: key, sender, recipients: phone, message: text }) });
-  const raw = (await r.text()).slice(0, 400).split(key).join('***'); let j = {}; try { j = JSON.parse(raw) } catch { }
-  // Their public page does not list the error format, so anything that says it failed counts as a failure.
-  if (!r.ok || !j || j.success === false || j.ok === false || j.error || j.errors?.length || /^(error|fail)/i.test(String(j.status || ''))) throw Error(`sms ${r.status} ${raw}`);
-  return raw;
+// SMS through the owner's meserGO account (XML API 6.1). User name and API token are typed in the admin and stored encrypted. Until they are confirmed with a real code, the store runs in test mode and shows login codes on screen.
+import { secret } from './secrets.js'; import { T } from './lang.js';
+const URL_ = process.env.SMS_URL || 'https://api.mesergo.co.il/SendMessageXml.ashx', x = s => String(s).replace(/[<>&'"]/g, c => `&#${c.charCodeAt(0)};`);
+export const smsReady = () => secret('sms_on') === '1' && !!secret('sms_key') && !!secret('sms_user');
+// Why meserGO refused, in words the owner can act on.
+export const smsWhy = c => ({ '-2': T('שם המשתמש או הטוקן לא נכונים', 'Wrong user name or token'), '-26': T('שם המשתמש או הטוקן לא נכונים', 'Wrong user name or token'), '-13': T('נגמרה היתרה בחשבון', 'The account is out of credit'), '-14': T('נגמרה היתרה בחשבון', 'The account is out of credit'), '-15': T('נגמרה היתרה בחשבון', 'The account is out of credit'), '-21': T('שם השולח לא תקין', 'The sender name is not valid'), '-90': T('שם השולח לא מאושר אצלם', 'The sender name is not approved there'), '-94': T('שם השולח לא מאושר אצלם', 'The sender name is not approved there'), '-22': T('המשתמש חסום אצלם', 'The user is blocked there') })[c] || T('אין תשובה תקינה מהם. כדאי לנסות שוב בעוד דקה', 'No valid answer from them. Try again in a minute');
+export async function smsWith({ user, key, from }, phone, text) {
+  const xml = `<Mesergo><User><Username>${x(user)}</Username><ApiToken>${x(key)}</ApiToken></User><Content Type="sms"><Message>${x(text)}</Message></Content><Recipients><PhoneNumber>${x(phone)}</PhoneNumber></Recipients><Settings><Sender>${x(from)}</Sender></Settings></Mesergo>`;
+  const r = await fetch(URL_, { method: 'POST', signal: AbortSignal.timeout(12000), body: new URLSearchParams({ MesergoXML: xml }) }), raw = await r.text(), code = raw.match(/<Status>\s*(-?\d+)\s*<\/Status>/i)?.[1];
+  if (!r.ok || code !== '1') throw Object.assign(Error(`sms http ${r.status} status ${code || 'none'}`), { code });
 }
-export async function sms(phone, text) { if (!smsReady()) return false; await smsWith(secret('sms_key'), secret('sms_from'), phone, text); return true }
+export async function sms(phone, text) { if (!smsReady()) return false; await smsWith({ user: secret('sms_user'), key: secret('sms_key'), from: secret('sms_from') }, phone, text); return true }
