@@ -1,6 +1,6 @@
 import { SERVICES as SVL, ORGS } from './orgs.js'; import { mailPhoto, tracking } from './custmail.js'; import { labelPdf } from './label.js'; import express from 'express'; import multer from 'multer'; import crypto from 'crypto'; import path from 'path'; import fs from 'fs';
 import { all, one, run, tx, J, mac, settings, setSetting, UPLOADS, COLORS, GARMENTS, garmentImages, packed, logMove, setStock, syncStock } from './db.js';
-import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { stock } from './stock.js'; import { addNew } from './additions.js'; import { reach, SITE, pushTo, unitOf, unitStats } from './reach.js'; import { paymeReady, paymeTest, startSale, checkSale, wayOn, WAYS } from './payme.js'; import { setSecret } from './secrets.js'; import { mailCustomer, EMAIL, mail, mailOrder, connectMail, mailLocked } from './mail.js'; import { sellers, extras } from './sellers.js';
+import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { stock } from './stock.js'; import { addNew } from './additions.js'; import { reach, SITE, pushTo, pushAdmin, unitOf, unitStats } from './reach.js'; import { paymeReady, paymeTest, startSale, checkSale, wayOn, WAYS } from './payme.js'; import { setSecret } from './secrets.js'; import { mailCustomer, EMAIL, mail, mailOrder, onOrder, connectMail, mailLocked } from './mail.js'; import { sellers, extras } from './sellers.js';
 const app = express(), PROD = process.env.NODE_ENV === 'production', DAY = 864e5; app.set('trust proxy', 1); app.disable('x-powered-by');
 const ADMIN = process.env.ADMIN_PASSWORD || (PROD ? null : 'admin');
 class Err extends Error { constructor(c, he, en) { super(he); this.c = c; this.en = en || he } }
@@ -191,6 +191,8 @@ async function checkWays(all) {
   setSetting('ways', on); setSetting('bit', on.includes('bit')); return on;
 }
 for (const f of [setTimeout, setInterval]) f(() => checkWays().catch(e => console.error('payment methods', e.message)), f === setTimeout ? 4000 : 9e5).unref();
+// The manager's phone hears about every paid order, whichever store it is from.
+onOrder((num, kind) => { if (!['paid', 'cancel'].includes(kind)) return; const o = one('SELECT * FROM orders WHERE num=?', num); if (!o?.paid) return; const who = [...new Set(all('SELECT s.business b FROM order_items i LEFT JOIN sellers s ON s.id=i.seller_id WHERE i.order_id=?', o.id).map(x => x.b || 'חייל אאוטלט'))].join(', '); pushAdmin(`${kind === 'paid' ? 'הזמנה חדשה' : 'הזמנה בוטלה'} ${num} · ₪${o.total / 100} · ${who}`, '/admin/orders/' + num).catch(e => console.error('phone', e.message)) });
 async function openSale(num, q, how) {
   const o = one('SELECT * FROM orders WHERE num=?', num), u = one('SELECT name,phone,lang FROM users WHERE id=?', o.user_id) || {};
   const x = await startSale({ order: o, site: site(q), lang: u.lang, buyer: { name: o.name, phone: o.phone, email: o.email }, how }); if (x.off) { const on = settings().ways.filter(w => w !== x.off); setSetting('ways', on); setSetting('bit', on.includes('bit')) }

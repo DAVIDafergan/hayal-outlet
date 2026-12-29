@@ -20,6 +20,8 @@ const SIL = { audio: 'M400 170C200 170 110 330 130 560C80 570 60 610 66 680C70 7
 export const Glyph = ({ g, c, s = 26 }) => <svg width={s} height={s} viewBox="40 60 720 860" aria-hidden="true"><path d={SIL[g] || SIL.tank} fill={c} /></svg>;
 export const Logo = ({ word = true, s = 44 }) => { const { L } = useApp(); return <span className="logo"><img src="/icon.svg" width={s} height={s} alt="" />{word && <b>{L('חייל אאוטלט', 'Hayal Outlet')}</b>}</span> };
 /* bits */
+// The payment brands' own logos, as the shop's owner supplied them. A plain card stands for credit cards.
+export const PayLogo = ({ k }) => <span className={'plogo p-' + k}>{k === 'card' ? <svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true"><rect x="1" y="1" width="46" height="30" rx="5" fill="#39431f" /><rect x="1" y="7" width="46" height="6" fill="#232b1a" /><rect x="6" y="18" width="9" height="7" rx="1.500" fill="#dfe6c9" /><path d="M30 24h12M36 20h6" stroke="#dfe6c9" strokeWidth="2" strokeLinecap="round" /></svg> : <img src={`/img/pay/${k}.webp`} alt="" />}</span>;
 export const Busy = () => <span className="spin" aria-hidden="true" />;
 export const Btn = ({ busy, kind = 'pri', className = '', children, ...p }) => <button className={`btn ${kind} ${className}`} disabled={busy || p.disabled} {...p}>{busy ? <Busy /> : children}</button>;
 export const Field = ({ label, hint, err, children, ...p }) => <label className="field"><span>{label}</span>{children || <input {...p} aria-invalid={err ? true : undefined} />}{hint && !err && <small>{hint}</small>}{err && <small className="err" role="alert">{err}</small>}</label>;

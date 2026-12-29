@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'; import { useApp, api, money, go, A, Btn, Ic, Empty, Logo } from './core.jsx'; import { ShareSheet } from './share.jsx';
+import React, { useEffect, useState } from 'react'; import { useApp, T, api, money, go, A, Btn, Ic, Empty, Logo } from './core.jsx'; import { ShareSheet } from './share.jsx';
 const perk = u => u.type === 'pct' ? `${u.value}% הנחה` : u.type === 'ship' ? 'משלוח חינם' : 'מחירי חייל';
 export const Goal = ({ pct, label }) => <div className="goal" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}><i style={{ width: (pct ? Math.max(pct, 2) : 0) + '%' }} /></div>;
 export function Unit({ token }) {
@@ -10,10 +10,16 @@ export function Unit({ token }) {
     <ShareSheet open={sh} onClose={() => setSh(false)} title="שליחה לחיילים" text={`${perk(u)} בחייל אאוטלט ל${u.name}. בגדים והלבשה תחתונה במחירי חייל, הקוד ${u.code} מופעל לבד בקישור:`} url={url} image={`/og/c/${encodeURIComponent(u.code)}.jpg`} /></main>;
 }
 export function Stop({ k }) { const { L } = useApp(), [s, setS] = useState(''), [e, setE] = useState(''); return <main className="wrap sec"><Empty icon="bell" title={s ? L('הוסרת. לא נשלח יותר עדכונים.', 'Removed. No more news from us.') : L('להפסיק לקבל עדכונים?', 'Stop getting news?')} text={s ? L('הודעות על הזמנות שלך ימשיכו להגיע.', 'You will still hear about your own orders.') : e}>{s ? <A to="/" className="btn soft">{L('לדף הבית', 'Home')}</A> : <Btn onClick={() => api('/stop', { key: k }).then(() => setS(1)).catch(x => setE(x.message))}>{L('הסרה מהרשימה', 'Unsubscribe')}</Btn>}</Empty></main> }
+export const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+export const mySub = async () => canPush() ? (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() : null;
+export async function subscribe(url, extra) {
+  if (await Notification.requestPermission() !== 'granted') throw Error(T('ההתראות חסומות בדפדפן. אפשר לפתוח אותן בהגדרות האתר.', 'Notifications are blocked. You can allow them in the site settings.'));
+  const { key } = await api('/push/key'); await navigator.serviceWorker.register('/sw.js'); const r = await navigator.serviceWorker.ready, raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw }); await api(url, { ...s.toJSON(), ...extra }); return s;
+}
 // Turns on phone notifications for this device.
 export function PhoneAlerts() {
   const { L, say } = useApp(), can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, ios = /iphone|ipad/i.test(navigator.userAgent), [on, setOn] = useState(null), [b, setB] = useState(false);
   useEffect(() => { if (!can) return setOn(false); navigator.serviceWorker.getRegistration().then(r => r?.pushManager.getSubscription()).then(s => setOn(!!s && Notification.permission === 'granted'), () => setOn(false)) }, []); if (on === null || on || (!can && !ios)) return null;
-  const start = async () => { setB(true); try { if (await Notification.requestPermission() !== 'granted') throw Error(L('ההתראות חסומות בדפדפן. אפשר לפתוח אותן בהגדרות האתר.', 'Notifications are blocked. You can allow them in the site settings.')); const { key } = await api('/push/key'); await navigator.serviceWorker.register('/sw.js'); const r = await navigator.serviceWorker.ready, raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw }); await api('/push', s.toJSON()); setOn(true); say(L('ההתראות פועלות בטלפון הזה', 'Notifications are on for this phone')) } catch (e) { say(e.message, 'err') } setB(false) };
+  const start = async () => { setB(true); try { await subscribe('/push'); setOn(true); say(L('ההתראות פועלות בטלפון הזה', 'Notifications are on for this phone')) } catch (e) { say(e.message, 'err') } setB(false) };
   return <section className="panel nudge"><h2>{L('לקבל את זה ישר לטלפון', 'Get this on your phone')}</h2><p>{can ? L('התראה כשההזמנה יוצאת לדרך, וגם על מוצרים חדשים אם אישרת לקבל עדכונים.', 'An alert when your order is on its way, and about new items if you agreed to news.') : L('באייפון: שיתוף, ואז "הוספה למסך הבית". פותחים משם ומפעילים התראות.', 'On iPhone: Share, then "Add to Home Screen". Open it from there to turn on notifications.')}</p>{can && <Btn kind="dark" busy={b} onClick={start}><Ic n="bell" s={19} />{L('הפעלת התראות', 'Turn on notifications')}</Btn>}</section>;
 }
