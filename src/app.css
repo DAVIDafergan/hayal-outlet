@@ -477,3 +477,7 @@ html.a11y-still *,html.a11y-still *:before,html.a11y-still *:after{animation:non
 /* products grouped by store */
 .bystore+.bystore{margin-top:44px;padding-top:30px;border-top:1px solid var(--line)}.bystore>h2{font:700 38px/1 var(--d);margin:0 0 18px;display:flex;align-items:baseline;gap:12px}.bystore>h2 small{font:400 15px var(--f);color:var(--mut)}
 @media(max-width:800px){.bystore>h2{font-size:31px;margin-bottom:14px}.bystore+.bystore{margin-top:32px;padding-top:24px}}
+
+.ptxt>p.pnote{font-size:14.5px;color:var(--mut);order:9}
+.adm .asmgr{display:flex;align-items:center;gap:12px;background:#fbf6e9;border:1px solid #e6dbb8;border-radius:12px;padding:12px 16px;margin-bottom:18px}.adm .asmgr p{flex:1;margin:0;font-size:15px;line-height:1.4}.adm .asmgr b{display:block}.adm .asmgr .btn{flex:none}
+@media(max-width:800px){.ptxt>p.pnote{font-size:13.5px}.adm .asmgr{padding:10px 12px;gap:10px}.adm .asmgr p{font-size:14px}.adm .asmgr>svg{display:none}}
