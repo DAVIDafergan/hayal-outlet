@@ -1,6 +1,6 @@
 import { SERVICES as SVL, ORGS } from './orgs.js'; import { mailPhoto, tracking } from './custmail.js'; import { labelPdf } from './label.js'; import express from 'express'; import multer from 'multer'; import crypto from 'crypto'; import path from 'path'; import fs from 'fs';
 import { all, one, run, tx, J, mac, settings, setSetting, UPLOADS, COLORS, GARMENTS, garmentImages, packed, logMove, setStock, syncStock } from './db.js';
-import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { stock } from './stock.js'; import { addNew } from './additions.js'; import { reach, SITE, pushTo, unitOf, unitStats } from './reach.js'; import { paymeReady, paymeTest, startSale, checkSale, bitOn } from './payme.js'; import { setSecret } from './secrets.js'; import { mailCustomer, EMAIL, mail, mailOrder, connectMail, mailLocked } from './mail.js'; import { sellers, extras } from './sellers.js';
+import { importProducts, template, saveImage, GH, GE } from './importer.js'; import { sms, smsReady } from './sms.js'; import { card, story, banner, version } from './og.js'; import { T, inLang, langOf } from './lang.js'; import { stock } from './stock.js'; import { addNew } from './additions.js'; import { reach, SITE, pushTo, unitOf, unitStats } from './reach.js'; import { paymeReady, paymeTest, startSale, checkSale, wayOn, WAYS } from './payme.js'; import { setSecret } from './secrets.js'; import { mailCustomer, EMAIL, mail, mailOrder, connectMail, mailLocked } from './mail.js'; import { sellers, extras } from './sellers.js';
 const app = express(), PROD = process.env.NODE_ENV === 'production', DAY = 864e5; app.set('trust proxy', 1); app.disable('x-powered-by');
 const ADMIN = process.env.ADMIN_PASSWORD || (PROD ? null : 'admin');
 class Err extends Error { constructor(c, he, en) { super(he); this.c = c; this.en = en || he } }
@@ -164,7 +164,7 @@ app.post('/api/orders', auth, w(q => {
   mailOrder(r.num, 'new');
   if (b.pay !== 'card') return { num: r.num };
   // Card: open a PayMe page for this order. If PayMe does not answer, the order page offers to try again.
-  return openSale(r.num, q).then(url => ({ num: r.num, pay_url: url }), e => { console.error('payme start', r.num, e.message); return { num: r.num, pay_error: 1 } });
+  return openSale(r.num, q, String(b.how || '')).then(url => ({ num: r.num, pay_url: url }), e => { console.error('payme start', r.num, e.message); return { num: r.num, pay_error: 1 } });
 }));
 app.get('/api/orders/:num', auth, w(q => { const o = one(`SELECT ${PUB} FROM orders WHERE num=? AND user_id=?`, q.params.num, q.user.id); if (!o) throw new Err(404, 'ההזמנה לא נמצאה', 'Order not found'); return order(o) }));
 const SAY = { packing: ['אורזים את ההזמנה', 'We are packing order'], ready: ['מוכנה ליציאה: הזמנה', 'Ready to ship: order'], out: ['בדרך אליך: הזמנה', 'On its way: order'], delivered: ['נמסרה: הזמנה', 'Delivered: order'], cancelled: ['בוטלה: הזמנה', 'Cancelled: order'] };
@@ -184,12 +184,16 @@ const restock = pid => { const p = one('SELECT * FROM products WHERE id=?', pid)
 app.post('/api/orders/:num/cancel', auth, w(q => { const o = one('SELECT * FROM orders WHERE num=? AND user_id=?', q.params.num, q.user.id); if (!o) throw new Err(404, 'ההזמנה לא נמצאה', 'Order not found'); if (o.status !== 'new') bad('ההזמנה כבר בטיפול ואי אפשר לבטל מכאן. אפשר לפנות אלינו.', 'This order is already being handled. Contact us to cancel.'); if (o.pay === 'card' && o.paid) bad('ההזמנה שולמה. לביטול וזיכוי צריך לפנות אלינו.', 'This order is paid. Contact us to cancel and get a refund.'); setStatus(o, 'cancelled', 'לקוח'); push('cancel', () => T(`הזמנה ${o.num} בוטלה על ידי הלקוח`, `Order ${o.num} was cancelled by the customer`), '/admin/orders/' + o.num); return { ok: 1 } }));
 
 /* ---------- card payment (PayMe) ---------- */
-// The checkout mentions Bit only after PayMe confirmed that it is on. Asked when the server starts (until it is on) and from the payments screen.
-async function checkBit() { if (!paymeReady()) return { on: false }; const r = await bitOn(SITE()); setSetting('bit', r.on); console.log('bit', r.on ? 'on' : 'off', r.code ?? '', r.why); return r }
-setTimeout(() => { if (paymeReady() && !settings().bit) checkBit().catch(e => console.error('bit check', e.message)) }, 4000).unref();
-async function openSale(num, q) {
+// The checkout shows a method only after PayMe confirmed that it is on. Methods that are still off are asked about every 15 minutes, so one that is switched on in Isracard 360 appears by itself.
+async function checkWays(all) {
+  if (!paymeReady()) return []; let on = settings().ways;
+  for (const w of Object.keys(WAYS)) { if (!all && on.includes(w)) continue; const r = await wayOn(w, SITE()); if (r.on !== on.includes(w)) console.log('payment method', w, r.on ? 'on' : 'off', r.code ?? '', r.why); on = r.on ? [...new Set([...on, w])] : on.filter(x => x !== w) }
+  setSetting('ways', on); setSetting('bit', on.includes('bit')); return on;
+}
+for (const f of [setTimeout, setInterval]) f(() => checkWays().catch(e => console.error('payment methods', e.message)), f === setTimeout ? 4000 : 9e5).unref();
+async function openSale(num, q, how) {
   const o = one('SELECT * FROM orders WHERE num=?', num), u = one('SELECT name,phone,lang FROM users WHERE id=?', o.user_id) || {};
-  const x = await startSale({ order: o, site: site(q), lang: u.lang, buyer: { name: o.name, phone: o.phone } });
+  const x = await startSale({ order: o, site: site(q), lang: u.lang, buyer: { name: o.name, phone: o.phone, email: o.email }, how }); if (x.off) { const on = settings().ways.filter(w => w !== x.off); setSetting('ways', on); setSetting('bit', on.includes('bit')) }
   run("UPDATE orders SET pay_ref=?,pay_state='pending' WHERE id=?", x.id, o.id); return x.url;
 }
 // Ask PayMe about the order's sales. Marks it paid only on PayMe's own answer (completed, this order number, full amount).
@@ -284,8 +288,8 @@ A.put('/settings', w(q => { const b = q.body; for (const k of ['free_from', 'shi
 /* ---------- connections: keys are write-only, and changing one asks for the admin password again ---------- */
 mail({ A, w, bad, str, SITE, push });
 const again = q => { limit('ky' + q.ip, 10, 9e5); const h = x => crypto.createHash('sha256').update(String(x || '')).digest(); if (!crypto.timingSafeEqual(h(q.body.password), h(ADMIN))) bad(T('סיסמת הניהול לא נכונה', 'Wrong admin password')) };
-A.post('/connect/bit', w(async q => { limit('bit' + q.ip, 10, 36e5); const r = await checkBit(); return { on: r.on, why: r.why } }));
-A.get('/connect', w(() => ({ bit: settings().bit, card: paymeReady(), card_test: paymeTest(), card_locked: !!process.env.PAYME_SELLER_KEY })));
+A.post('/connect/ways', w(async q => { limit('bit' + q.ip, 10, 36e5); return { on: await checkWays(true) } }));
+A.get('/connect', w(() => ({ ways: settings().ways, card: paymeReady(), card_test: paymeTest(), card_locked: !!process.env.PAYME_SELLER_KEY })));
 A.put('/connect/card', w(q => { again(q); if (process.env.PAYME_SELLER_KEY) bad(T('המפתח מוגדר בשרת ולא ניתן לשינוי מכאן', 'The key is set on the server and cannot be changed here')); const k = String(q.body.key || '').trim(); if (k && !/^MPL[\w-]{6,}$/.test(k)) bad(T('המפתח צריך להתחיל ב־MPL', 'The key must start with MPL')); setSecret('payme_key', k); setSecret('payme_test', k && q.body.test ? 'true' : ''); push('key', () => k ? T('מפתח הסליקה הוחלף', 'The payment key was changed') : T('הסליקה נותקה', 'Card payment was disconnected'), '/admin/connect'); return { ok: 1 } }));
 A.put('/connect/mail', w(async q => { again(q); if (mailLocked) bad(T('המפתח מוגדר בשרת ולא ניתן לשינוי מכאן', 'The key is set on the server and cannot be changed here')); if (q.body.off) { setSecret('mail_key', ''); setSecret('mail_from', '') } else await connectMail(q.body.key, q.body.from, bad); return { ok: 1 } }));
 stock({ A, w, bad, str, upload, restock });

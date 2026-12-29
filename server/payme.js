@@ -15,12 +15,15 @@ async function call(path, body) {
 }
 
 // A PayMe page for one order. transaction_id carries our order number, so a sale can be matched only to its own order.
-export async function startSale({ order, site, lang, buyer }) {
+export async function startSale({ order, site, lang, buyer, how }) {
+  // Card and Bit open a page of their own. A phone wallet may not work in the buyer's browser, so it opens on the page that also offers the rest.
+  const type = { card: 'credit-card', bit: 'bit' }[how] || 'multi';
   const j = await call('/generate-sale', {
-    sale_price: order.total, currency: 'ILS', product_name: `חייל אאוטלט – הזמנה ${order.num}`, transaction_id: order.num, installments: '1', sale_payment_method: 'multi',   // one page with every method that is on in Isracard 360: card, Bit and phone wallets
+    sale_price: order.total, currency: 'ILS', product_name: `חייל אאוטלט – הזמנה ${order.num}`, transaction_id: order.num, installments: '1', sale_payment_method: type,
     sale_callback_url: `${site}/pay/payme/callback`, sale_return_url: `${site}/pay/return/${order.num}`,
-    sale_name: buyer.name || undefined, sale_mobile: buyer.phone || undefined, language: lang === 'en' ? 'en' : 'he'
+    sale_name: buyer.name || undefined, sale_mobile: buyer.phone || undefined, sale_email: buyer.email || undefined, language: lang === 'en' ? 'en' : 'he'
   });
+  if (+j.status_code !== 0 && type !== 'multi') return { ...await startSale({ order, site, lang, buyer }), off: +j.status_error_code === 720 ? how : '' };
   if (+j.status_code !== 0 || !j.sale_url) throw new Error(j.status_error_details || 'PayMe did not open a payment page');
   return { url: j.sale_url, id: String(j.payme_sale_id || '') };
 }
@@ -37,8 +40,10 @@ export async function checkSale({ order, ref = order.pay_ref }) {
   return { state: 'pending', note: st };
 }
 
-// Is Bit switched on for this seller? PayMe refuses a Bit-only sale (error 720) when it is not. The sale opened by the check is never shown to anyone and expires within a minute.
-export async function bitOn(site) {
-  const j = await call('/generate-sale', { sale_price: 500, currency: 'ILS', product_name: 'בדיקת ביט', transaction_id: 'BITCHECK', installments: '1', sale_payment_method: 'bit', sale_expiry_seconds: 60, sale_callback_url: `${site}/pay/payme/callback` });
+// Which methods are switched on for this seller in Isracard 360? PayMe refuses a sale of a method that is off (error 720), so asking costs nothing until it is on.
+// The sale opened by a positive answer is never shown to anyone and expires within a minute.
+export const WAYS = { bit: 'bit', gpay: 'google-pay', apple: 'apple-pay' };
+export async function wayOn(way, site) {
+  const j = await call('/generate-sale', { sale_price: 500, currency: 'ILS', product_name: 'בדיקת אמצעי תשלום', transaction_id: 'WAYCHECK', installments: '1', sale_payment_method: WAYS[way], sale_expiry_seconds: 60, sale_callback_url: `${site}/pay/payme/callback` });
   return { on: +j.status_code === 0 && !!j.sale_url, code: j.status_error_code ?? null, why: j.status_error_details || '' };
 }
