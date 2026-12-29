@@ -534,3 +534,13 @@ html.a11y-still *,html.a11y-still *:before,html.a11y-still *:after{animation:non
 @media(max-width:560px){.fcall p span{display:none}.fcall .btn{padding-inline:18px}.foot nav a{padding:9px 0}.fend nav{display:grid;grid-template-columns:1fr 1fr}}
 .empty .eh{font:700 36px/1 var(--d);color:var(--ink);margin:0}
 @media(max-width:360px){.buybox .row1 .btn{padding-inline:12px;white-space:normal}.buybox .row1{min-width:0}}
+
+/* running strip of organisations */
+.joinpic{background:var(--red)}.joinpic h2{text-shadow:none}
+.honor{background:#fff;padding-block:52px 56px;overflow:hidden}.honor>.wrap{display:flex;justify-content:space-between;align-items:center;gap:20px}.honor h2{font-size:clamp(34px,4.500vw,56px);line-height:1}.honor p{color:var(--mut);margin-top:8px}
+.hpz{width:44px;height:44px;flex:none;border-radius:50%;background:#edf0e8;color:var(--olive);display:grid;place-items:center;border:0;cursor:pointer}
+.hrun{margin-top:26px;direction:ltr}.hrun>div{display:flex;width:max-content;animation:hrun 48s linear infinite}.hrun ul{display:flex;gap:14px;padding:0 14px 0 0;margin:0;list-style:none}.hrun li{direction:rtl;display:grid;place-items:center;height:104px;min-width:168px;padding:0 26px;border:1px solid #dfe3d5;border-radius:14px;background:#fff;white-space:nowrap}.hrun li b{font-size:19px;font-weight:600;color:var(--olive)}.hrun li.lg{padding:0 22px}.hrun img{height:68px;width:auto;max-width:190px;object-fit:contain}
+.honor.stop .hrun>div,.hrun:hover>div,.a11y-still .hrun>div{animation-play-state:paused}@keyframes hrun{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.hrun>div{animation:none;width:auto}.hrun ul{flex-wrap:wrap;justify-content:center;padding:0 16px}.hrun ul[aria-hidden],.hpz{display:none}}
+@media(max-width:800px){.honor{padding-block:36px 40px}.hrun li{height:84px;min-width:132px;padding:0 18px}.hrun li b{font-size:17px}.hrun img{height:54px;max-width:150px}}
+.orgl{list-style:none;padding:0;margin:14px 0 0}.orgl li{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #e9ecdf}.orgl li>span{width:92px;height:48px;display:grid;place-items:center;background:#f5f6f1;border-radius:8px;flex:none}.orgl img{max-width:80px;max-height:40px;object-fit:contain}.orgl b{flex:1;font-weight:600}.orgl small{color:var(--mut)}.orgl label{position:relative;cursor:pointer}.orgl label:focus-within{outline:3px solid #7fa33a;outline-offset:2px}
