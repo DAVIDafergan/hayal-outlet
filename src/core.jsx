@@ -37,7 +37,7 @@ export function Sheet({ open, onClose, title, children, side, foot }) {
   const { L } = useApp(); if (!open) return null;
   return <div className={'veil ' + (side ? 'side' : 'mid')} onMouseDown={e => e.target === e.currentTarget && onClose()}><section className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}><header><h2>{title}</h2><button className="icon" onClick={onClose} aria-label={L('סגירה', 'Close')}><Ic n="x" /></button></header><div className="sheet-body">{children}</div>{foot && <footer>{foot}</footer>}</section></div>;
 }
-export const Empty = ({ icon = 'box', title, text, children }) => <div className="empty"><Ic n={icon} s={40} /><h3>{title}</h3>{text && <p>{text}</p>}{children}</div>;
+export const Empty = ({ icon = 'box', title, text, children }) => <div className="empty"><Ic n={icon} s={40} /><h2 className="eh">{title}</h2>{text && <p>{text}</p>}{children}</div>;
 export const useQuote = (items, coupon, method) => { const [q, set] = useState(null), [err, setErr] = useState(''); const key = JSON.stringify([items, coupon, method]); useEffect(() => { let on = true; const t = setTimeout(() => api('/quote', { items, coupon, method }).then(r => on && (set(r), setErr(''))).catch(e => on && setErr(e.message)), q ? 120 : 0); return () => { on = false; clearTimeout(t) } }, [key]); return [q, err] };
 
 export function Provider({ children }) {
