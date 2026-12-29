@@ -285,7 +285,7 @@ A.get('/connect', w(() => ({ card: paymeReady(), card_test: paymeTest(), card_lo
 A.put('/connect/card', w(q => { again(q); if (process.env.PAYME_SELLER_KEY) bad(T('המפתח מוגדר בשרת ולא ניתן לשינוי מכאן', 'The key is set on the server and cannot be changed here')); const k = String(q.body.key || '').trim(); if (k && !/^MPL[\w-]{6,}$/.test(k)) bad(T('המפתח צריך להתחיל ב־MPL', 'The key must start with MPL')); setSecret('payme_key', k); setSecret('payme_test', k && q.body.test ? 'true' : ''); push('key', () => k ? T('מפתח הסליקה הוחלף', 'The payment key was changed') : T('הסליקה נותקה', 'Card payment was disconnected'), '/admin/connect'); return { ok: 1 } }));
 A.put('/connect/mail', w(async q => { again(q); if (mailLocked) bad(T('המפתח מוגדר בשרת ולא ניתן לשינוי מכאן', 'The key is set on the server and cannot be changed here')); if (q.body.off) { setSecret('mail_key', ''); setSecret('mail_from', '') } else await connectMail(q.body.key, q.body.from, bad); return { ok: 1 } }));
 stock({ A, w, bad, str, upload, restock });
-sellers({ app, A, w, bad, str, limit, phoneOf, push, prod, restock, session, cookies, SITE, Err });
+sellers({ app, A, w, bad, str, limit, phoneOf, push, prod, restock, session, cookies, SITE, Err, setStatus });
 reach({ app, A, w, bad, str, limit, auth, phoneOf, push, note, Err });
 app.use('/api', (q, s) => s.status(404).json({ error: 'לא נמצא' }));
 const dist = path.resolve('dist'); app.use('/assets', express.static(path.join(dist, 'assets'), { maxAge: '1y', immutable: true })); app.use(express.static(dist, { index: false, maxAge: '7d' }));
