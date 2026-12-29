@@ -473,3 +473,7 @@ html.a11y-still *,html.a11y-still *:before,html.a11y-still *:after{animation:non
 .lp{align-content:start}.pbig bdi{font-family:var(--f);font-weight:700;font-size:.78em;letter-spacing:-.03em;line-height:1}.sugg .price.gst{display:grid;justify-items:end;gap:1px}.sugg .price.gst>b{font-size:14.5px}
 
 .swap{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+
+/* products grouped by store */
+.bystore+.bystore{margin-top:44px;padding-top:30px;border-top:1px solid var(--line)}.bystore>h2{font:700 38px/1 var(--d);margin:0 0 18px;display:flex;align-items:baseline;gap:12px}.bystore>h2 small{font:400 15px var(--f);color:var(--mut)}
+@media(max-width:800px){.bystore>h2{font-size:31px;margin-bottom:14px}.bystore+.bystore{margin-top:32px;padding-top:24px}}
