@@ -17,7 +17,7 @@ async function call(path, body) {
 // A PayMe page for one order. transaction_id carries our order number, so a sale can be matched only to its own order.
 export async function startSale({ order, site, lang, buyer }) {
   const j = await call('/generate-sale', {
-    sale_price: order.total, currency: 'ILS', product_name: `חייל אאוטלט – הזמנה ${order.num}`, transaction_id: order.num, installments: '1',
+    sale_price: order.total, currency: 'ILS', product_name: `חייל אאוטלט – הזמנה ${order.num}`, transaction_id: order.num, installments: '1', sale_payment_method: 'multi',   // one page with every method that is on in Isracard 360: card, Bit and phone wallets
     sale_callback_url: `${site}/pay/payme/callback`, sale_return_url: `${site}/pay/return/${order.num}`,
     sale_name: buyer.name || undefined, sale_mobile: buyer.phone || undefined, language: lang === 'en' ? 'en' : 'he'
   });
@@ -35,4 +35,10 @@ export async function checkSale({ order, ref = order.pay_ref }) {
   if (['completed', 'captured'].includes(st)) return +x.sale_price === order.total ? { state: 'paid' } : { state: 'pending', note: `amount ${x.sale_price} != ${order.total}` };
   if (['failed', 'declined', 'cancelled', 'canceled', 'refunded'].includes(st)) return { state: 'failed', note: st };
   return { state: 'pending', note: st };
+}
+
+// Is Bit switched on for this seller? PayMe refuses a Bit-only sale (error 720) when it is not. The sale opened by the check is never shown to anyone and expires within a minute.
+export async function bitOn(site) {
+  const j = await call('/generate-sale', { sale_price: 500, currency: 'ILS', product_name: 'בדיקת ביט', transaction_id: 'BITCHECK', installments: '1', sale_payment_method: 'bit', sale_expiry_seconds: 60, sale_callback_url: `${site}/pay/payme/callback` });
+  return { on: +j.status_code === 0 && !!j.sale_url, code: j.status_error_code ?? null, why: j.status_error_details || '' };
 }
