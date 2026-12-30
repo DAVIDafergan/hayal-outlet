@@ -1,3 +1,4 @@
+import { catNow } from './cats.js';
 // Outside sellers: their own sign-in, their own products and sales. They never see customers, other sellers or the store's numbers.
 import multer from 'multer'; import crypto from 'crypto'; import { db, all, one, run, tx, J, COLORS, mac, settings, syncStock } from './db.js'; import { T } from './lang.js'; import { saveImage } from './importer.js'; import { catalog, catalogTemplate, jobOf } from './catalog.js'; import { labelPdf, shipFacts } from './label.js'; import { EMAIL, labelKey, renderSeller, send, mailReady } from './mail.js';
 for (const [t, c, d] of [['sellers', 'pass', 'TEXT'], ['sellers', 'invite', 'TEXT'], ['sellers', 'invite_exp', 'INTEGER'], ['sellers', 'auto', 'INTEGER DEFAULT 0'], ['sellers', 'seen_at', 'INTEGER'], ['sessions', 'seller_id', 'INTEGER'], ['products', 'spec', "TEXT DEFAULT '[]'"], ['products', 'opt', "TEXT DEFAULT ''"], ['products', 'box', "TEXT DEFAULT ''"], ['products', 'warranty', "TEXT DEFAULT ''"], ['products', 'state', "TEXT DEFAULT ''"], ['products', 'state_note', "TEXT DEFAULT ''"]]) if (!db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`);
@@ -29,7 +30,7 @@ export function sellers({ app, A, w, bad, str, limit, phoneOf, push, prod, resto
   const me = s => ({ id: s.id, business: s.business, contact: s.contact, commission: s.commission, auto: !!s.auto, email: s.email || '', mail_on: s.mail_on !== 0, mail_ready: mailReady() });
   const mine = p => ({ ...prod(p, true), en: p.en, desc_en: p.desc_en, seller_id: undefined, featured: undefined });
   // Sellers choose from the store's own categories. They never open new ones.
-  const categoryFor = b => { const c = one('SELECT slug FROM categories WHERE slug=?', str(b.category)); if (!c) bad('צריך לבחור קטגוריה מהרשימה', 'Choose a category from the list'); return c.slug };
+  const categoryFor = b => { const c = one('SELECT slug FROM categories WHERE slug=?', catNow(str(b.category))); if (!c) bad('צריך לבחור קטגוריה מהרשימה', 'Choose a category from the list'); return c.slug };
 
   /* ---------- sign-in ---------- */
   app.use('/api/seller', (q, s, n) => { const c = cookies(q); if (c.hos) { const x = one("SELECT v.* FROM sessions s JOIN sellers v ON v.id=s.seller_id WHERE s.hash=? AND s.exp>? AND v.status='approved'", mac(c.hos), Date.now()); if (x) q.seller = q.admin ? { ...x, auto: 1 } : x } n() });   // the store's manager inside a seller's shop: what they save goes live

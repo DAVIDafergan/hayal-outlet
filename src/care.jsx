@@ -17,8 +17,10 @@ export function Wash({ p }) {
 // Body measurements in cm. Matches the Hanes chart; other brands get it as a general guide.
 export const CM = { S: ['86–91', '71–76'], M: ['97–102', '81–86'], L: ['107–112', '91–97'], XL: ['117–122', '102–107'], XXL: ['127–132', '112–117'] };
 export const hasSizes = p => p.sizes.some(s => CM[s]);
+// Which measurements matter comes from the item itself, not from its category.
+export const lowOnly = p => /^(boxer|shorts|pants)/.test(p.garment || '') || /בוקסר|תחתונ/.test(p.he), topOnly = p => /^(tee|tank)/.test(p.garment || '') || /^thermal(?!pants)/.test(p.garment || '');
 export function Sizes({ p, mine, help }) {
-  const { L } = useApp(), top = p.category !== 'boxers', low = p.category !== 'shirts' && p.category !== 'undershirts', hanes = /hanes/i.test(p.en + p.he);
+  const { L } = useApp(), top = !lowOnly(p), low = !topOnly(p), hanes = /hanes/i.test(p.en + p.he);
   return <><table className="sizet"><thead><tr><th>{L('מידה', 'Size')}</th>{top && <th>{L('היקף חזה', 'Chest')}</th>}{low && <th>{L('היקף מותניים', 'Waist')}</th>}</tr></thead><tbody>{Object.keys(CM).filter(s => p.sizes.includes(s)).map(s => <tr key={s} className={mine === s ? 'on' : ''}><th>{s}</th>{top && <td><bdi>{CM[s][0]}</bdi> {L('ס״מ', 'cm')}</td>}{low && <td><bdi>{CM[s][1]}</bdi> {L('ס״מ', 'cm')}</td>}</tr>)}</tbody></table><p className="muted">{hanes ? L('לפי טבלת המידות של Hanes. מודדים על הגוף, לא על הבגד.', 'From the Hanes size chart. Measure your body, not the garment.') : L('מידות אמריקאיות מקובלות, הערכה כללית למותג הזה. מודדים על הגוף, לא על הבגד.', 'Common US sizing, a general guide for this brand. Measure your body, not the garment.')}</p>{p.sizes.length > 1 && <button className="link" onClick={help}>{L('לא יודע? לפי גובה ומשקל', 'Not sure? Use height and weight')}</button>}</>;
 }
 export function Tabs2({ list, tab, setTab }) {

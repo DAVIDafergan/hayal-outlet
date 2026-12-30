@@ -1,0 +1,17 @@
+// Hebrew to English for short names such as categories. Common shop words come from the list here, so they are always right; anything else goes to MyMemory's free service. A failed translation is tried again later.
+const W = Object.fromEntries(`הלבשה תחתונה=Underwear|הלבשה=Clothing|ביגוד=Clothing|בגדים=Clothing|בוקסרים=Boxers|תחתונים=Briefs|גופיות=Undershirts|פיג'מות=Pajamas|חולצות=Shirts|חולצות טי=T-shirts|טישרטים=T-shirts|מכנסיים=Pants|מכנסים=Pants|מכנסיים קצרים=Shorts|גרביים=Socks|גרבי צבא=Army socks|מעילים=Jackets|ג'קטים=Jackets|סווטשירטים=Sweatshirts|קפוצ'ונים=Hoodies|סוודרים=Sweaters|פליז=Fleece|מיקרופליז=Micro fleece|ביגוד צבאי=Military clothing|ביגוד תרמי=Thermal wear|ביגוד חם=Warm clothing|ביגוד חורף=Winter clothing|ביגוד ספורט=Sportswear|תרמי=Thermals|כובעים=Hats|כפפות=Gloves|צעיפים=Scarves|חגורות=Belts|נעליים=Shoes|נעלי ספורט=Sneakers|מגפיים=Boots|כפכפים=Slides|סנדלים=Sandals|תיקים=Bags|תיקי גב=Backpacks|ארנקים=Wallets|שעונים=Watches|משקפי שמש=Sunglasses|מגבות=Towels|מצעים=Bedding|שקי שינה=Sleeping bags|שמיכות=Blankets|כריות=Pillows|טיפוח=Personal care|רחצה=Bath|היגיינה=Hygiene|קוסמטיקה=Cosmetics|בשמים=Perfumes|אוזניות=Headphones|אלקטרוניקה=Electronics|מטענים=Chargers|כבלים=Cables|סוללות=Batteries|סוללות ניידות=Power banks|מטענים ניידים=Power banks|פנסים=Flashlights|רמקולים=Speakers|טלפונים=Phones|מכשירים=Devices|מחשוב=Computers|מחשבים=Computers|מקלדות=Keyboards|עכברים=Mice|אביזרים=Accessories|אביזרים לטלפון=Phone accessories|אקססוריז=Accessories|ציוד=Gear|ציוד צבאי=Military gear|ציוד טקטי=Tactical gear|ציוד שטח=Field gear|ציוד קמפינג=Camping gear|קמפינג=Camping|מטבח=Kitchen|לבית=Home|בית=Home|מתנות=Gifts|משחקים=Games|ספרים=Books|ספורט=Sports|חטיפים=Snacks|שתייה=Drinks|מזון=Food|יודאיקה=Judaica|תפילין=Tefillin|גברים=Men|נשים=Women|ילדים=Kids|מבצעים=Deals|חדש=New|כללי=General|שונות=Other|אחר=Other|חורף=Winter|קיץ=Summer`.split('|').map(x => x.split('=')));
+const norm = t => String(t || '').replace(/[׳’`´]/g, "'").replace(/[״”“]/g, '"').replace(/\s+/g, ' ').trim(), heb = /[\u0590-\u05FF]/;
+export const isEn = t => !!String(t || '').trim() && !heb.test(t);
+const known = t => W[t] || (t.startsWith('ו') && W[t.slice(1)]) || null, low = (t, i) => i ? t[0].toLowerCase() + t.slice(1) : t;
+export function fromList(he) {
+  const t = norm(he); if (known(t)) return known(t);
+  for (const p of [t.split(/\s*[,/]\s*|\s+(?=ו)/), t.split(/\s*[,/]\s*/)]) { const r = p.filter(Boolean).map(known); if (r.length > 1 && r.every(Boolean)) return r.length === 2 ? `${r[0]} and ${low(r[1], 1)}` : r.slice(0, -1).map(low).join(', ') + ' and ' + low(r.at(-1), 1) }
+  return null;
+}
+export async function toEn(he, mail) {
+  const t = norm(he); if (!t) return ''; if (!heb.test(t)) return t; const own = fromList(t); if (own) return own;
+  try {
+    const r = await fetch((process.env.TR_URL || 'https://api.mymemory.translated.net/get') + '?' + new URLSearchParams({ q: t.slice(0, 200), langpair: 'he|en', ...(mail ? { de: mail } : {}) }), { signal: AbortSignal.timeout(7000) }), j = await r.json(), x = String(j.responseData?.translatedText || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/[.\s]+$/, '').trim();
+    if (!r.ok || +j.responseStatus !== 200 || !isEn(x) || /mymemory|https?:/i.test(x) || x.length > 80) throw Error(`translate ${r.status} ${j.responseStatus}`); return x[0].toUpperCase() + x.slice(1);
+  } catch (e) { console.error('translation', e.message); return '' }
+}

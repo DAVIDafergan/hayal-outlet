@@ -1,3 +1,4 @@
+import { catNow } from './cats.js';
 import ExcelJS from 'exceljs'; import sharp from 'sharp'; import crypto from 'crypto'; import fs from 'fs'; import path from 'path'; import dns from 'dns/promises'; import net from 'net'; import { unzipSync } from 'fflate';
 import { all, one, run, tx, J, COLORS, GARMENTS, garmentImages, packed, UPLOADS } from './db.js';
 import { syncStock } from './db.js'; import { T } from './lang.js';
@@ -50,7 +51,7 @@ export async function importProducts(xlsx, files, commit, sellerId = null) {
   for (let r = 2; r <= ws.rowCount; r++) {
     const g = k => map[k] ? val(ws.getRow(r).getCell(map[k])) : ''; const sku = g('sku'), he = g('he'); if (!sku && !he) continue; if (/^EX-\d+$/.test(sku)) continue;
     const e = [], w = []; if (!sku) e.push(T('חסר מק״ט', 'Missing SKU')); if (!he) e.push(T('חסר שם', 'Missing Hebrew name')); if (seen.has(sku)) e.push(T('מק״ט כפול בקובץ', 'SKU appears twice in the file')); seen.add(sku);
-    const cat = cats.find(c => norm(c.he) === norm(g('category')) || norm(c.en).toLowerCase() === norm(g('category')).toLowerCase() || c.slug === g('category').toLowerCase()); if (!cat) e.push(T('קטגוריה לא מוכרת: ', 'Unknown category: ') + (g('category') || T('ריק', 'empty')));
+    const cat = cats.find(c => norm(c.he) === norm(g('category')) || norm(c.en).toLowerCase() === norm(g('category')).toLowerCase() || c.slug === catNow(g('category').toLowerCase())); if (!cat) e.push(T('קטגוריה לא מוכרת: ', 'Unknown category: ') + (g('category') || T('ריק', 'empty')));
     const price = num(g('price')); if (!(price > 0)) e.push(T('מחיר לא תקין', 'Invalid price')); let list = g('list') ? num(g('list')) : null; if (Number.isNaN(list)) e.push(T('מחיר מקורי לא תקין', 'Invalid original price')); else if (list && list <= price) { list = null; w.push(T('המחיר המקורי לא גבוה מהמחיר לחייל, ולכן לא תוצג הנחה', 'The original price is not higher than the soldier price, so no discount is shown')) }
     let colors = split(g('colors')).map(colorKey), sizes = split(g('sizes')); if (!colors.length) colors = ['-']; if (!sizes.length) sizes = ['-'];
     const sv = g('stock'), stock = {}; if (sv.includes(':')) { for (const p of split(sv)) { const i = p.lastIndexOf(':'), s = p.slice(0, i).trim(), n = num(p.slice(i + 1)); if (!sizes.includes(s)) e.push(T('מלאי למידה שלא קיימת: ', 'Stock for a size that does not exist: ') + s); else if (!(n >= 0)) e.push(T('מלאי לא תקין', 'Invalid stock')); else stock[s] = Math.floor(n) } } else { const n = num(sv); if (!(n >= 0)) e.push(T('מלאי לא תקין', 'Invalid stock')); else sizes.forEach(s => stock[s] = Math.floor(n)) }
