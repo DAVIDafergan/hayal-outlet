@@ -17,7 +17,7 @@ export const GUIDES = [
 - סוגרים שבועיים בלי כביסה: 14 עד 16 זוגות.
 - יש מכונה בבסיס: אפשר להסתפק בשבעה או שמונה.
 
-כדי שלא יעלה ביוקר, מארז של שלושה או חמישה יוצא זול יותר לזוג. [לכל הבוקסרים בחנות](/shop?cat=boxers)` },
+כדי שלא יעלה ביוקר, מארז של שלושה או חמישה יוצא זול יותר לזוג. [לכל הבוקסרים בחנות](/boxers)` },
     en: { t: 'How to choose boxers for the army', d: 'Cotton or moisture-wicking, short or long, which size and how many to bring to base. A short guide to boxers for soldiers.', x: `Boxers seem like a small detail, until you walk in them all day. Three questions help you choose: the fabric, the length and the size.
 
 ## Cotton or moisture-wicking?
@@ -34,13 +34,13 @@ Measure your waist on your body, not your trousers, and compare it with the size
 - Two weeks with no laundry: 14 to 16 pairs.
 - A washing machine on base: seven or eight will do.
 
-A pack of three or five costs less per pair. [See all boxers](/shop?cat=boxers)` } },
+A pack of three or five costs less per pair. [See all boxers](/boxers)` } },
   { slug: 'packing-for-base', at: '2026-12-31',
     he: { t: 'מה לארוז לבסיס: רשימת בגדים לשבוע ולשבועיים', d: 'רשימת בגדים קצרה לחיילים ולהורים: כמה בוקסרים, חולצות וגרביים לקחת לבסיס, ומה להוסיף בחורף.', x: `התיק לא גדול, והכביסה לא תמיד זמינה. הרשימה הזאת מכסה את מה שלובשים מתחת למדים ואת מה שלובשים בחדר. את הציוד שהצבא מחלק מקבלים בבסיס, ואת הרשימה של היחידה תמיד כדאי לבדוק קודם.
 
 ## לשבוע
 - 8 עד 9 בוקסרים.
-- 6 עד 8 חולצות לשים מתחת למדים. [לחולצות](/shop?cat=shirts)
+- 6 עד 8 חולצות לשים מתחת למדים. [לחולצות](/shirts)
 - 8 זוגות גרביים.
 - פיג׳מה אחת או מכנס נוח וחולצה.
 - מגבת, וכפכפים למקלחת.
@@ -53,7 +53,7 @@ A pack of three or five costs less per pair. [See all boxers](/shop?cat=boxers)`
 
 ## תוספת לחורף
 - סט תרמי אחד, ועדיף שניים.
-- מיקרופליז או שכבה חמה אחרת. [לביגוד החורף](/shop?cat=ceca4aa6f)
+- מיקרופליז או שכבה חמה אחרת. [לביגוד החורף](/winter)
 - כובע, כפפות וגרביים עבות.
 
 ## שלושה טיפים לתיק
@@ -64,7 +64,7 @@ A pack of three or five costs less per pair. [See all boxers](/shop?cat=boxers)`
 
 ## For one week
 - 8 to 9 boxers.
-- 6 to 8 shirts to wear under the uniform. [See shirts](/shop?cat=shirts)
+- 6 to 8 shirts to wear under the uniform. [See shirts](/shirts)
 - 8 pairs of socks.
 - One pajama set, or comfortable pants and a shirt.
 - A towel, and slides for the shower.
@@ -77,7 +77,7 @@ A pack of three or five costs less per pair. [See all boxers](/shop?cat=boxers)`
 
 ## Extra for winter
 - One thermal set, better two.
-- Micro fleece or another warm layer. [See winter clothing](/shop?cat=ceca4aa6f)
+- Micro fleece or another warm layer. [See winter clothing](/winter)
 - A hat, gloves and thick socks.
 
 ## Three packing tips
@@ -104,7 +104,7 @@ A pack of three or five costs less per pair. [See all boxers](/shop?cat=boxers)`
 
 מי שרועד בלי שליטה, מבולבל או מדבר לא ברור צריך להתחמם ולקבל עזרה רפואית מיד.
 
-[לביגוד החורף בחנות](/shop?cat=ceca4aa6f)` },
+[לביגוד החורף בחנות](/winter)` },
     en: { t: 'Dressing for a cold guard shift: three layers', d: 'Thermals, micro fleece and a windproof jacket: what each layer does, what to avoid and how to stay dry on winter guard duty.', x: `One thick coat is not the best answer. Three thinner layers trap air between them, and you can add or remove one as you move.
 
 ## First layer: stay dry
@@ -124,7 +124,7 @@ Wind is what makes the cold bite. A softshell jacket blocks wind and handles lig
 
 Anyone who shivers uncontrollably, is confused or slurs their speech needs warming up and medical help right away.
 
-[See winter clothing](/shop?cat=ceca4aa6f)` } },
+[See winter clothing](/winter)` } },
 ];
 // Text to simple blocks: [kind, content]
 export const guideBlocks = x => x.split('\n').map(l => l.trim()).filter(Boolean).reduce((a, l) => { if (l.startsWith('## ')) a.push(['h', l.slice(3)]); else if (l.startsWith('- ')) { a.at(-1)?.[0] === 'l' ? a.at(-1)[1].push(l.slice(2)) : a.push(['l', [l.slice(2)]]) } else a.push(['p', l]); return a }, []);
