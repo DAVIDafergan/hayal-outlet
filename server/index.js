@@ -13,7 +13,7 @@ const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 app.use((q, s, n) => { s.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'" }); if (!smsReady()) s.set('X-Robots-Tag', 'noindex'); if (PROD) s.set('Strict-Transport-Security', 'max-age=15552000'); n() });
 // One address for the shop: once SITE_URL is set, pages opened on www or on the old Railway address move to it, path and all. API calls, payment callbacks and files stay put.
 const MAIN = (() => { try { return new URL(process.env.SITE_URL).host } catch { return '' } })();
-app.use((q, s, n) => { const h = String(q.headers.host || '').toLowerCase(); if (!MAIN || h === MAIN || !['GET', 'HEAD'].includes(q.method) || !(h === 'www.' + MAIN || h.endsWith('.up.railway.app')) || /^\/(api|pay|uploads|assets|og)\b|\.\w{2,5}$/.test(q.path)) return n(); s.redirect(302, `https://${MAIN}${q.originalUrl}`) });
+app.use((q, s, n) => { const h = String(q.headers.host || '').toLowerCase(); if (!MAIN || h === MAIN || !['GET', 'HEAD'].includes(q.method) || !(h === 'www.' + MAIN || h.endsWith('.up.railway.app')) || /^\/(api|pay|uploads|assets|og)\b|\.\w{2,5}$/.test(q.path)) return n(); s.redirect(301, `https://${MAIN}${q.originalUrl}`) });
 app.use('/uploads', express.static(UPLOADS, { maxAge: '1y', immutable: true }));
 app.use(express.json({ limit: '300kb' }));
 const hits = new Map(); setInterval(() => { const t = Date.now(); for (const [k, v] of hits) if (v.t < t) hits.delete(k) }, 6e4).unref();
